@@ -72,7 +72,7 @@ export type ThinkingLevel = 'minimal' | 'low' | 'medium' | 'high';
 
 export interface AIModelConfig {
   id: ModelTierId;
-  apiModel: 'gemini-3.5-flash-lite' | 'gemini-helium' | 'gemini-4-hydrogen' | 'gpt-6-luna' | 'gapgpt-gemma-26b-a4b';
+  apiModel: 'gemini-3.5-flash-lite' | 'gemini-helium' | 'gemini-4-hydrogen' | 'gpt-6-luna' | 'gapgpt-gemma-26b-a4b' | 'gapgpt/deepseek-v4.1-flash';
   name: string;
   coreUseCase: string;
   intelligenceLevel: string;

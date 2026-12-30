@@ -23,7 +23,7 @@ import type {
   UsageLogEntry,
   UsageSettings,
 } from './types';
-import { DEFAULT_LEVEL_ID, DEFAULT_MODEL_ID, getModelConfig } from './data/defaults';
+import { DEFAULT_LEVEL_ID, DEFAULT_MODEL_ID, getModelConfig, normalizeModelId } from './data/defaults';
 import {
   composeSystemInstruction,
   countWords,
@@ -1362,7 +1362,7 @@ export default function App() {
                   onSelectModelForChat={(modelName) => {
                     setDraftConfig((prev) => ({
                       ...prev,
-                      modelId: modelName as any,
+                      modelId: normalizeModelId(modelName),
                       autoModel: false,
                     }));
                     setState((prev) => ({ ...prev, activeChatId: null }));

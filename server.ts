@@ -195,6 +195,14 @@ app.get('/api/models/pricing', async (_req: Request, res: Response) => {
 
   const fallbackData = [
     {
+      model_name: 'gapgpt/deepseek-v4.1-flash',
+      model_type: 'text',
+      pricing_type: 'standard',
+      input_token_price: 0.14,
+      output_token_price: 0.55,
+      provider: 'GapGPT',
+    },
+    {
       model_name: 'gapgpt-gemma-26b-a4b',
       model_type: 'text',
       pricing_type: 'standard',
@@ -1038,7 +1046,12 @@ function buildContentBlocks(msg: IncomingMessage, imageMimes = ALLOWED_IMAGE_MIM
 
 const LUNA_MODEL = 'gpt-6-luna';
 const GEMMA_MODEL = 'gapgpt-gemma-26b-a4b';
-const GAPGPT_CHAT_MODELS = new Set([LUNA_MODEL, GEMMA_MODEL]);
+const DEEPSEEK_FLASH_MODEL = 'gapgpt/deepseek-v4.1-flash';
+const GAPGPT_CHAT_MODELS = new Map([
+  [LUNA_MODEL, LUNA_MODEL],
+  [GEMMA_MODEL, GEMMA_MODEL],
+  ['deepseek-v4-1-flash', DEEPSEEK_FLASH_MODEL],
+]);
 const LUNA_IMAGE_MIMES = new Set([...ALLOWED_IMAGE_MIMES, 'image/webp', 'image/gif']);
 
 async function* streamGapGptChat(
@@ -1140,11 +1153,10 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
     return;
   }
 
-  const useGapGpt = GAPGPT_CHAT_MODELS.has(displayModelId);
+  const gapGptModel = GAPGPT_CHAT_MODELS.get(displayModelId);
   const requestedModel = String(req.body?.model || 'gemini-helium');
-  const model = useGapGpt
-    ? displayModelId
-    : ALLOWED_MODELS.has(requestedModel) ? requestedModel : 'gemini-helium';
+  const model = gapGptModel ??
+    (ALLOWED_MODELS.has(requestedModel) ? requestedModel : 'gemini-helium');
 
   const rawThinking = String(req.body?.thinkingLevel || 'medium').toLowerCase();
   let thinkingLevel = ALLOWED_THINKING_LEVELS.has(rawThinking) ? rawThinking : 'medium';
@@ -1168,7 +1180,7 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
 
   let gapGptApiKey = '';
   let ai: GoogleGenAI | undefined;
-  if (useGapGpt) {
+  if (gapGptModel) {
     const provider = adminCfg.providers.find((entry) => entry.id === 'gapgpt');
     if (!provider?.enabled) {
       res.status(503).json({ error: `درگاه GapGPT برای مدل ${model} فعال نیست.` });
@@ -1203,13 +1215,13 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
   for (const msg of messages) {
     if (msg.role === 'user') {
       if (
-        model === GEMMA_MODEL &&
+        (model === GEMMA_MODEL || model === DEEPSEEK_FLASH_MODEL) &&
         Array.isArray(msg.attachments) &&
         msg.attachments.some((attachment) => attachment.data && (
           attachment.kind === 'image' || attachment.kind === 'pdf'
         ))
       ) {
-        res.status(400).json({ error: 'مدل GapGPT Gemma فقط متن می‌پذیرد. متن پیوست را در پیام وارد کنید.' });
+        res.status(400).json({ error: 'مدل انتخاب‌شده فقط متن می‌پذیرد. متن پیوست را در پیام وارد کنید.' });
         return;
       }
       const content = buildContentBlocks(msg, model === LUNA_MODEL ? LUNA_IMAGE_MIMES : ALLOWED_IMAGE_MIMES);

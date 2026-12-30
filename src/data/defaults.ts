@@ -179,8 +179,8 @@ export const AI_MODELS: AIModelConfig[] = [
   },
   {
     id: 'deepseek-v4-1-flash',
-    apiModel: 'gemini-3.5-flash-lite',
-    name: 'DeepSeek-V4.1-Flash (ایران)',
+    apiModel: 'gapgpt/deepseek-v4.1-flash',
+    name: 'DeepSeek V4.1 Flash (میزبانی ایران)',
     coreUseCase: 'پردازش سریع با دسترسی بهینه و هزینه اقتصادی',
     intelligenceLevel: 'پردازش سریع ۱.۰',
     levelScore: 1.0,
@@ -213,6 +213,7 @@ const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {
   balanced: 'claude-sonnet-5-5',
   lite: 'claude-haiku-5-5',
   'gemini-gpt-flash': 'gemini-flash',
+  'gapgpt/deepseek-v4.1-flash': 'deepseek-v4-1-flash',
 };
 
 export function normalizeModelId(rawId?: string): ModelTierId {
