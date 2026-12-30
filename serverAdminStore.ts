@@ -26,6 +26,7 @@ const ADMIN_VAULT_KEY_FILE = path.resolve(DATA_DIR, '.admin-vault.key');
 
 const KNOWN_MODEL_IDS: ModelTierId[] = [
   'gpt-6-3-astra',
+  'claude-opus-5-5',
   'gpt-6-2-sol',
   'claude-sonnet-5-5',
   'gpt-6-1-terra',

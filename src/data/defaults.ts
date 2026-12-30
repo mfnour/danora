@@ -24,6 +24,20 @@ export const DEFAULT_ADMIN_REQUEST_LIMIT = 100;
 
 export const AI_MODELS: AIModelConfig[] = [
   {
+    id: 'claude-opus-5-5',
+    apiModel: 'claude-opus-5-6',
+    name: 'Claude Opus 5.6',
+    coreUseCase: 'استدلال عمیق، کدنویسی و تحلیل متن و تصویر',
+    intelligenceLevel: 'تحلیل فوق پیشرفته ۴.۰',
+    levelScore: 4.0,
+    powerTier: 'عالی',
+    powerRank: 5,
+    tierLabel: 'تحلیل فوق پیشرفته ۴.۰ · عالی',
+    description: 'استدلال عمیق و تحلیل مسائل پیچیده با ورودی متن و تصویر',
+    thinkingLevel: 'high',
+    quotaMultiplier: 4.0,
+  },
+  {
     id: 'gpt-6-3-astra',
     apiModel: 'gpt-6.3-astra',
     name: 'GPT-6.3-Astra',
@@ -141,6 +155,7 @@ const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {
   specialist: 'gpt-6-3-astra',
   advanced: 'gpt-6-2-sol',
   balanced: 'claude-sonnet-5-5',
+  'claude-opus-5-6': 'claude-opus-5-5',
   'claude-sonnet-5-6': 'claude-sonnet-5-5',
   lite: 'claude-haiku-5-5',
   'gemini-gpt-flash': 'gapgpt-gemma-26b-a4b',

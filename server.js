@@ -838,6 +838,7 @@ var ADMIN_SECRETS_FILE = path2.resolve(DATA_DIR2, "admin-secrets.json");
 var ADMIN_VAULT_KEY_FILE = path2.resolve(DATA_DIR2, ".admin-vault.key");
 var KNOWN_MODEL_IDS = [
   "gpt-6-3-astra",
+  "claude-opus-5-5",
   "gpt-6-2-sol",
   "claude-sonnet-5-5",
   "gpt-6-1-terra",
@@ -2834,6 +2835,20 @@ function handlePutWorkspace(req, res) {
 var DEFAULT_MODEL_ID = "claude-sonnet-5-5";
 var AI_MODELS = [
   {
+    id: "claude-opus-5-5",
+    apiModel: "claude-opus-5-6",
+    name: "Claude Opus 5.6",
+    coreUseCase: "\u0627\u0633\u062A\u062F\u0644\u0627\u0644 \u0639\u0645\u06CC\u0642\u060C \u06A9\u062F\u0646\u0648\u06CC\u0633\u06CC \u0648 \u062A\u062D\u0644\u06CC\u0644 \u0645\u062A\u0646 \u0648 \u062A\u0635\u0648\u06CC\u0631",
+    intelligenceLevel: "\u062A\u062D\u0644\u06CC\u0644 \u0641\u0648\u0642 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F4.\u06F0",
+    levelScore: 4,
+    powerTier: "\u0639\u0627\u0644\u06CC",
+    powerRank: 5,
+    tierLabel: "\u062A\u062D\u0644\u06CC\u0644 \u0641\u0648\u0642 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F4.\u06F0 \xB7 \u0639\u0627\u0644\u06CC",
+    description: "\u0627\u0633\u062A\u062F\u0644\u0627\u0644 \u0639\u0645\u06CC\u0642 \u0648 \u062A\u062D\u0644\u06CC\u0644 \u0645\u0633\u0627\u0626\u0644 \u067E\u06CC\u0686\u06CC\u062F\u0647 \u0628\u0627 \u0648\u0631\u0648\u062F\u06CC \u0645\u062A\u0646 \u0648 \u062A\u0635\u0648\u06CC\u0631",
+    thinkingLevel: "high",
+    quotaMultiplier: 4
+  },
+  {
     id: "gpt-6-3-astra",
     apiModel: "gpt-6.3-astra",
     name: "GPT-6.3-Astra",
@@ -2993,6 +3008,14 @@ var cachedPricingData = null;
 var PRICING_CACHE_TTL = 24 * 60 * 60 * 1e3;
 app.get("/api/models/pricing", async (_req, res) => {
   const fallbackData = [
+    {
+      model_name: "claude-opus-5-6",
+      model_type: "multimodal",
+      pricing_type: "standard",
+      input_token_price: 4,
+      output_token_price: 20,
+      provider: "Anthropic"
+    },
     {
       model_name: "claude-sonnet-5-6",
       model_type: "multimodal",

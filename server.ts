@@ -131,6 +131,14 @@ const PRICING_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
 app.get('/api/models/pricing', async (_req: Request, res: Response) => {
   const fallbackData = [
     {
+      model_name: 'claude-opus-5-6',
+      model_type: 'multimodal',
+      pricing_type: 'standard',
+      input_token_price: 4.0,
+      output_token_price: 20.0,
+      provider: 'Anthropic',
+    },
+    {
       model_name: 'claude-sonnet-5-6',
       model_type: 'multimodal',
       pricing_type: 'standard',

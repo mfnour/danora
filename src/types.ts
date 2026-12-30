@@ -72,7 +72,7 @@ export type ThinkingLevel = 'minimal' | 'low' | 'medium' | 'high';
 
 export interface AIModelConfig {
   id: ModelTierId;
-  apiModel: 'gpt-6-luna' | 'gapgpt-gemma-26b-a4b' | 'gapgpt/deepseek-v4.1-flash' | 'gpt-6.1-terra' | 'gpt-6.2-sol' | 'gpt-6.3-astra' | 'claude-haiku-5-5' | 'claude-sonnet-5-6';
+  apiModel: 'gpt-6-luna' | 'gapgpt-gemma-26b-a4b' | 'gapgpt/deepseek-v4.1-flash' | 'gpt-6.1-terra' | 'gpt-6.2-sol' | 'gpt-6.3-astra' | 'claude-haiku-5-5' | 'claude-sonnet-5-6' | 'claude-opus-5-6';
   name: string;
   coreUseCase: string;
   intelligenceLevel: string;
