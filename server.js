@@ -2935,6 +2935,14 @@ app.get("/api/models/pricing", async (_req, res) => {
   }
   const fallbackData = [
     {
+      model_name: "gpt-6.3-astra",
+      model_type: "text",
+      pricing_type: "standard",
+      input_token_price: 8,
+      output_token_price: 40,
+      provider: "OpenAI"
+    },
+    {
       model_name: "gpt-6.2-sol",
       model_type: "multimodal",
       pricing_type: "standard",
@@ -3662,10 +3670,13 @@ var LUNA_MODEL = "gpt-6-luna";
 var TERRA_MODEL = "gpt-6.1-terra";
 var GEMMA_MODEL = "gapgpt-gemma-26b-a4b";
 var DEEPSEEK_FLASH_MODEL = "gapgpt/deepseek-v4.1-flash";
+var ASTRA_MODEL = "gpt-6.3-astra";
+var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([GEMMA_MODEL, DEEPSEEK_FLASH_MODEL, ASTRA_MODEL]);
 var GAPGPT_CHAT_MODELS = /* @__PURE__ */ new Map([
   [LUNA_MODEL, LUNA_MODEL],
   ["gpt-6-1-terra", TERRA_MODEL],
   ["gpt-6-2-sol", "gpt-6.2-sol"],
+  ["gpt-6-3-astra", ASTRA_MODEL],
   [GEMMA_MODEL, GEMMA_MODEL],
   ["deepseek-v4-1-flash", DEEPSEEK_FLASH_MODEL]
 ]);
@@ -3789,7 +3800,7 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
   let inputCharCount = systemInstruction.length;
   for (const msg of messages) {
     if (msg.role === "user") {
-      if ((model === GEMMA_MODEL || model === DEEPSEEK_FLASH_MODEL) && Array.isArray(msg.attachments) && msg.attachments.some((attachment) => attachment.data && (attachment.kind === "image" || attachment.kind === "pdf"))) {
+      if (GAPGPT_TEXT_ONLY_MODELS.has(model) && Array.isArray(msg.attachments) && msg.attachments.some((attachment) => attachment.data && (attachment.kind === "image" || attachment.kind === "pdf"))) {
         res.status(400).json({ error: "\u0645\u062F\u0644 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 \u0641\u0642\u0637 \u0645\u062A\u0646 \u0645\u06CC\u200C\u067E\u0630\u06CC\u0631\u062F. \u0645\u062A\u0646 \u067E\u06CC\u0648\u0633\u062A \u0631\u0627 \u062F\u0631 \u067E\u06CC\u0627\u0645 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
         return;
       }

@@ -25,7 +25,7 @@ export const DEFAULT_ADMIN_REQUEST_LIMIT = 100;
 export const AI_MODELS: AIModelConfig[] = [
   {
     id: 'gpt-6-3-astra',
-    apiModel: 'gemini-4-hydrogen',
+    apiModel: 'gpt-6.3-astra',
     name: 'GPT-6.3-Astra',
     coreUseCase: 'تحلیل استدلال‌های پیچیده و داوری مقاله',
     intelligenceLevel: 'تحلیل فوق پیشرفته ۴.۰',
@@ -215,6 +215,7 @@ const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {
   'gemini-gpt-flash': 'gemini-flash',
   'gpt-6.1-terra': 'gpt-6-1-terra',
   'gpt-6.2-sol': 'gpt-6-2-sol',
+  'gpt-6.3-astra': 'gpt-6-3-astra',
   'gapgpt/deepseek-v4.1-flash': 'deepseek-v4-1-flash',
 };
 
