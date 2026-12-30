@@ -2935,6 +2935,14 @@ app.get("/api/models/pricing", async (_req, res) => {
   }
   const fallbackData = [
     {
+      model_name: "gpt-6.2-sol",
+      model_type: "multimodal",
+      pricing_type: "standard",
+      input_token_price: 2,
+      output_token_price: 10,
+      provider: "OpenAI"
+    },
+    {
       model_name: "gpt-6.1-terra",
       model_type: "multimodal",
       pricing_type: "standard",
@@ -3657,6 +3665,7 @@ var DEEPSEEK_FLASH_MODEL = "gapgpt/deepseek-v4.1-flash";
 var GAPGPT_CHAT_MODELS = /* @__PURE__ */ new Map([
   [LUNA_MODEL, LUNA_MODEL],
   ["gpt-6-1-terra", TERRA_MODEL],
+  ["gpt-6-2-sol", "gpt-6.2-sol"],
   [GEMMA_MODEL, GEMMA_MODEL],
   ["deepseek-v4-1-flash", DEEPSEEK_FLASH_MODEL]
 ]);

@@ -53,7 +53,7 @@ export const AI_MODELS: AIModelConfig[] = [
   },
   {
     id: 'gpt-6-2-sol',
-    apiModel: 'gemini-helium',
+    apiModel: 'gpt-6.2-sol',
     name: 'GPT-6.2-Sol',
     coreUseCase: 'استدلال منطقی و ساختاردهی به مقاله',
     intelligenceLevel: 'تحلیل پیشرفته ۳.۰',
@@ -214,6 +214,7 @@ const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {
   lite: 'claude-haiku-5-5',
   'gemini-gpt-flash': 'gemini-flash',
   'gpt-6.1-terra': 'gpt-6-1-terra',
+  'gpt-6.2-sol': 'gpt-6-2-sol',
   'gapgpt/deepseek-v4.1-flash': 'deepseek-v4-1-flash',
 };
 
