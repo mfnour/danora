@@ -842,6 +842,7 @@ var KNOWN_MODEL_IDS = [
   "claude-fable-5-2",
   "gemini-flash",
   "gemini-3.8-flash",
+  "gemini-helium",
   "gpt-6-2-sol",
   "claude-sonnet-5-5",
   "gpt-6-1-terra",
@@ -853,6 +854,7 @@ var KNOWN_MODEL_IDS = [
 var MODEL_POWER_RANK_SERVER = {
   "gemini-flash": 1,
   "gemini-3.8-flash": 2,
+  "gemini-helium": 3,
   "gpt-flash-nano": 1,
   "deepseek-v4-1-flash": 2,
   "claude-haiku-5-5": 2,
@@ -3006,6 +3008,20 @@ var AI_MODELS = [
     description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC \u0627\u0642\u062A\u0635\u0627\u062F\u06CC \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
     thinkingLevel: "minimal",
     quotaMultiplier: 0.5
+  },
+  {
+    id: "gemini-helium",
+    apiModel: "gemini-helium",
+    name: "Gemini Helium",
+    coreUseCase: "\u062A\u062D\u0644\u06CC\u0644\u060C \u062E\u0644\u0627\u0635\u0647\u200C\u0633\u0627\u0632\u06CC \u0648 \u0628\u0627\u0632\u0646\u0648\u06CC\u0633\u06CC \u0645\u062A\u0646",
+    intelligenceLevel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F \u06F2.\u06F0",
+    levelScore: 2,
+    powerTier: "\u0645\u062A\u0648\u0633\u0637",
+    powerRank: 3,
+    tierLabel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F \u06F2.\u06F0 \xB7 \u0645\u062A\u0648\u0633\u0637",
+    description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC Gemini Helium \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
+    thinkingLevel: "medium",
+    quotaMultiplier: 1.5
   }
 ];
 
@@ -3055,6 +3071,14 @@ var cachedPricingData = null;
 var PRICING_CACHE_TTL = 24 * 60 * 60 * 1e3;
 app.get("/api/models/pricing", async (_req, res) => {
   const fallbackData = [
+    {
+      model_name: "gemini-helium",
+      model_type: "text",
+      pricing_type: "standard",
+      input_token_price: 1.5,
+      output_token_price: 7.5,
+      provider: "Google"
+    },
     {
       model_name: "gemini-3.8-flash",
       model_type: "text",
@@ -3828,7 +3852,8 @@ var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([
   HAIKU_MODEL,
   "claude-fable-5-2",
   "gemini-3.5-flash-lite",
-  "gemini-3.8-flash"
+  "gemini-3.8-flash",
+  "gemini-helium"
 ]);
 var GAPGPT_CHAT_MODELS = new Map(AI_MODELS.map(({ id, apiModel }) => [id, apiModel]));
 var GAPGPT_IMAGE_MIMES = /* @__PURE__ */ new Set([...ALLOWED_IMAGE_MIMES, "image/webp", "image/gif"]);

@@ -191,6 +191,20 @@ export const AI_MODELS: AIModelConfig[] = [
     thinkingLevel: 'minimal',
     quotaMultiplier: 0.5,
   },
+  {
+    id: 'gemini-helium',
+    apiModel: 'gemini-helium',
+    name: 'Gemini Helium',
+    coreUseCase: 'تحلیل، خلاصه‌سازی و بازنویسی متن',
+    intelligenceLevel: 'پردازش استاندارد ۲.۰',
+    levelScore: 2.0,
+    powerTier: 'متوسط',
+    powerRank: 3,
+    tierLabel: 'پردازش استاندارد ۲.۰ · متوسط',
+    description: 'مدل متنی Gemini Helium در درگاه GapGPT',
+    thinkingLevel: 'medium',
+    quotaMultiplier: 1.5,
+  },
 ];
 
 const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {
