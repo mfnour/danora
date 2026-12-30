@@ -209,6 +209,7 @@ export function computeUsageStats(
     'gemini-flash': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gemini-3.8-flash': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gemini-helium': { tokens: 0, messages: 0, quotaUnits: 0 },
+    'gemini-3.1-pro-preview': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gpt-flash-nano': { tokens: 0, messages: 0, quotaUnits: 0 },
     'deepseek-v4-1-flash': { tokens: 0, messages: 0, quotaUnits: 0 },
   };

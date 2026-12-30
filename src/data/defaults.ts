@@ -205,6 +205,20 @@ export const AI_MODELS: AIModelConfig[] = [
     thinkingLevel: 'medium',
     quotaMultiplier: 1.5,
   },
+  {
+    id: 'gemini-3.1-pro-preview',
+    apiModel: 'gemini-3.1-pro-preview',
+    name: 'Gemini 3.1 Pro Preview',
+    coreUseCase: 'تحلیل، استدلال و نگارش متن',
+    intelligenceLevel: 'تحلیل پیشرفته ۳.۰',
+    levelScore: 3.0,
+    powerTier: 'خوب',
+    powerRank: 4,
+    tierLabel: 'تحلیل پیشرفته ۳.۰ · خوب',
+    description: 'مدل متنی Gemini 3.1 Pro Preview در درگاه GapGPT',
+    thinkingLevel: 'medium',
+    quotaMultiplier: 2.0,
+  },
 ];
 
 const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {
