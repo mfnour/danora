@@ -131,6 +131,14 @@ const PRICING_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
 app.get('/api/models/pricing', async (_req: Request, res: Response) => {
   const fallbackData = [
     {
+      model_name: 'gemini-4-argon',
+      model_type: 'text',
+      pricing_type: 'standard',
+      input_token_price: 4.0,
+      output_token_price: 20.0,
+      provider: 'Google',
+    },
+    {
       model_name: 'gemini-3.1-pro-preview',
       model_type: 'text',
       pricing_type: 'standard',
@@ -1071,6 +1079,7 @@ const GAPGPT_TEXT_ONLY_MODELS = new Set([
   'gemini-3.8-flash',
   'gemini-helium',
   'gemini-3.1-pro-preview',
+  'gemini-4-argon',
 ]);
 const GAPGPT_CHAT_MODELS = new Map<string, string>(AI_MODELS.map(({ id, apiModel }) => [id, apiModel]));
 const GAPGPT_IMAGE_MIMES = new Set([...ALLOWED_IMAGE_MIMES, 'image/webp', 'image/gif']);

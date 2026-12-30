@@ -32,6 +32,7 @@ const KNOWN_MODEL_IDS: ModelTierId[] = [
   'gemini-3.8-flash',
   'gemini-helium',
   'gemini-3.1-pro-preview',
+  'gemini-4-argon',
   'gpt-6-2-sol',
   'claude-sonnet-5-5',
   'gpt-6-1-terra',
