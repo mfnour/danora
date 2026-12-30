@@ -131,6 +131,14 @@ const PRICING_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
 app.get('/api/models/pricing', async (_req: Request, res: Response) => {
   const fallbackData = [
     {
+      model_name: 'kimi-3',
+      model_type: 'text',
+      pricing_type: 'standard',
+      input_token_price: 3.0,
+      output_token_price: 15.0,
+      provider: 'Moonshot AI',
+    },
+    {
       model_name: 'qwen3.8-flash',
       model_type: 'text',
       pricing_type: 'standard',
@@ -1113,6 +1121,7 @@ const GAPGPT_TEXT_ONLY_MODELS = new Set([
   GEMMA_MODEL,
   DEEPSEEK_FLASH_MODEL,
   'qwen3.8-flash',
+  'kimi-3',
   'deepseek-v4-pro',
   'deepseek-v4.1-flash',
   ASTRA_MODEL,

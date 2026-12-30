@@ -303,6 +303,20 @@ export const AI_MODELS: AIModelConfig[] = [
     thinkingLevel: 'low',
     quotaMultiplier: 1.0,
   },
+  {
+    id: 'kimi-3',
+    apiModel: 'kimi-3',
+    name: 'Kimi 3',
+    coreUseCase: 'استدلال، تحلیل و نگارش متن',
+    intelligenceLevel: 'تحلیل پیشرفته ۳.۰',
+    levelScore: 3.0,
+    powerTier: 'خوب',
+    powerRank: 4,
+    tierLabel: 'تحلیل پیشرفته ۳.۰ · خوب',
+    description: 'مدل متنی Kimi 3 در درگاه GapGPT',
+    thinkingLevel: 'medium',
+    quotaMultiplier: 2.0,
+  },
 ];
 
 const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {

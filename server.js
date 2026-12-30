@@ -848,6 +848,7 @@ var KNOWN_MODEL_IDS = [
   "gemini-4-carbon",
   "grok-4.7",
   "qwen3.8-flash",
+  "kimi-3",
   "deepseek-v4-pro",
   "deepseek-v4.1-flash",
   "gpt-6-2-sol",
@@ -875,6 +876,7 @@ var MODEL_POWER_RANK_SERVER = {
   "gemini-4-carbon": 4,
   "grok-4.7": 4,
   "qwen3.8-flash": 2,
+  "kimi-3": 4,
   "deepseek-v4.1-flash": 2,
   "gpt-6-2-sol": 4,
   "claude-opus-5-5": 5,
@@ -3132,6 +3134,20 @@ var AI_MODELS = [
     description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC Qwen 3.8 Flash \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
     thinkingLevel: "low",
     quotaMultiplier: 1
+  },
+  {
+    id: "kimi-3",
+    apiModel: "kimi-3",
+    name: "Kimi 3",
+    coreUseCase: "\u0627\u0633\u062A\u062F\u0644\u0627\u0644\u060C \u062A\u062D\u0644\u06CC\u0644 \u0648 \u0646\u06AF\u0627\u0631\u0634 \u0645\u062A\u0646",
+    intelligenceLevel: "\u062A\u062D\u0644\u06CC\u0644 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F3.\u06F0",
+    levelScore: 3,
+    powerTier: "\u062E\u0648\u0628",
+    powerRank: 4,
+    tierLabel: "\u062A\u062D\u0644\u06CC\u0644 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F3.\u06F0 \xB7 \u062E\u0648\u0628",
+    description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC Kimi 3 \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
+    thinkingLevel: "medium",
+    quotaMultiplier: 2
   }
 ];
 
@@ -3181,6 +3197,14 @@ var cachedPricingData = null;
 var PRICING_CACHE_TTL = 24 * 60 * 60 * 1e3;
 app.get("/api/models/pricing", async (_req, res) => {
   const fallbackData = [
+    {
+      model_name: "kimi-3",
+      model_type: "text",
+      pricing_type: "standard",
+      input_token_price: 3,
+      output_token_price: 15,
+      provider: "Moonshot AI"
+    },
     {
       model_name: "qwen3.8-flash",
       model_type: "text",
@@ -4015,6 +4039,7 @@ var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([
   GEMMA_MODEL,
   DEEPSEEK_FLASH_MODEL,
   "qwen3.8-flash",
+  "kimi-3",
   "deepseek-v4-pro",
   "deepseek-v4.1-flash",
   ASTRA_MODEL,
