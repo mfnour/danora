@@ -201,6 +201,7 @@ export function computeUsageStats(
     'gpt-6-2-sol': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gemini-4-argon': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gemini-4-carbon': { tokens: 0, messages: 0, quotaUnits: 0 },
+    'grok-4.7': { tokens: 0, messages: 0, quotaUnits: 0 },
     'claude-sonnet-5-5': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gpt-6-1-terra': { tokens: 0, messages: 0, quotaUnits: 0 },
     'deepseek-v4-pro': { tokens: 0, messages: 0, quotaUnits: 0 },

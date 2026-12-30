@@ -247,6 +247,20 @@ export const AI_MODELS: AIModelConfig[] = [
     thinkingLevel: 'medium',
     quotaMultiplier: 2.0,
   },
+  {
+    id: 'grok-4.7',
+    apiModel: 'grok-4.7',
+    name: 'Grok 4.7',
+    coreUseCase: 'استدلال، تحلیل و نگارش متن',
+    intelligenceLevel: 'تحلیل پیشرفته ۳.۰',
+    levelScore: 3.0,
+    powerTier: 'خوب',
+    powerRank: 4,
+    tierLabel: 'تحلیل پیشرفته ۳.۰ · خوب',
+    description: 'مدل متنی Grok 4.7 در درگاه GapGPT',
+    thinkingLevel: 'medium',
+    quotaMultiplier: 2.0,
+  },
 ];
 
 const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {
