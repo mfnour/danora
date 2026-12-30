@@ -847,6 +847,7 @@ var KNOWN_MODEL_IDS = [
   "gemini-4-argon",
   "gemini-4-carbon",
   "grok-4.7",
+  "deepseek-v4-pro",
   "deepseek-v4.1-flash",
   "gpt-6-2-sol",
   "claude-sonnet-5-5",
@@ -3101,6 +3102,20 @@ var AI_MODELS = [
     description: "\u0646\u0633\u062E\u0647\u0654 \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F \u0645\u062A\u0646\u06CC DeepSeek V4.1 Flash \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
     thinkingLevel: "low",
     quotaMultiplier: 1
+  },
+  {
+    id: "deepseek-v4-pro",
+    apiModel: "deepseek-v4-pro",
+    name: "DeepSeek V4 Pro",
+    coreUseCase: "\u0627\u0633\u062A\u062F\u0644\u0627\u0644 \u0648 \u062A\u062D\u0644\u06CC\u0644 \u0645\u062A\u0646\u200C\u0647\u0627\u06CC \u067E\u06CC\u0686\u06CC\u062F\u0647",
+    intelligenceLevel: "\u062A\u062D\u0644\u06CC\u0644 \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F \u06F2.\u06F0",
+    levelScore: 2,
+    powerTier: "\u0645\u062A\u0648\u0633\u0637",
+    powerRank: 3,
+    tierLabel: "\u062A\u062D\u0644\u06CC\u0644 \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F \u06F2.\u06F0 \xB7 \u0645\u062A\u0648\u0633\u0637",
+    description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC DeepSeek V4 Pro \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
+    thinkingLevel: "medium",
+    quotaMultiplier: 2
   }
 ];
 
@@ -3150,6 +3165,14 @@ var cachedPricingData = null;
 var PRICING_CACHE_TTL = 24 * 60 * 60 * 1e3;
 app.get("/api/models/pricing", async (_req, res) => {
   const fallbackData = [
+    {
+      model_name: "deepseek-v4-pro",
+      model_type: "text",
+      pricing_type: "standard",
+      input_token_price: 1.74,
+      output_token_price: 3.48,
+      provider: "DeepSeek"
+    },
     {
       model_name: "deepseek-v4.1-flash",
       model_type: "text",
@@ -3967,6 +3990,7 @@ var HAIKU_MODEL = "claude-haiku-5-5";
 var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([
   GEMMA_MODEL,
   DEEPSEEK_FLASH_MODEL,
+  "deepseek-v4-pro",
   "deepseek-v4.1-flash",
   ASTRA_MODEL,
   HAIKU_MODEL,

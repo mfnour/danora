@@ -35,6 +35,7 @@ const KNOWN_MODEL_IDS: ModelTierId[] = [
   'gemini-4-argon',
   'gemini-4-carbon',
   'grok-4.7',
+  'deepseek-v4-pro',
   'deepseek-v4.1-flash',
   'gpt-6-2-sol',
   'claude-sonnet-5-5',

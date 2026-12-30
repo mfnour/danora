@@ -275,6 +275,20 @@ export const AI_MODELS: AIModelConfig[] = [
     thinkingLevel: 'low',
     quotaMultiplier: 1.0,
   },
+  {
+    id: 'deepseek-v4-pro',
+    apiModel: 'deepseek-v4-pro',
+    name: 'DeepSeek V4 Pro',
+    coreUseCase: 'استدلال و تحلیل متن‌های پیچیده',
+    intelligenceLevel: 'تحلیل استاندارد ۲.۰',
+    levelScore: 2.0,
+    powerTier: 'متوسط',
+    powerRank: 3,
+    tierLabel: 'تحلیل استاندارد ۲.۰ · متوسط',
+    description: 'مدل متنی DeepSeek V4 Pro در درگاه GapGPT',
+    thinkingLevel: 'medium',
+    quotaMultiplier: 2.0,
+  },
 ];
 
 const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {
