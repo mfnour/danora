@@ -233,6 +233,20 @@ export const AI_MODELS: AIModelConfig[] = [
     thinkingLevel: 'medium',
     quotaMultiplier: 2.0,
   },
+  {
+    id: 'gemini-4-carbon',
+    apiModel: 'gemini-4-carbon',
+    name: 'Gemini 4 Carbon',
+    coreUseCase: 'تحلیل و نگارش متن',
+    intelligenceLevel: 'تحلیل پیشرفته ۳.۰',
+    levelScore: 3.0,
+    powerTier: 'خوب',
+    powerRank: 4,
+    tierLabel: 'تحلیل پیشرفته ۳.۰ · خوب',
+    description: 'مدل متنی Gemini 4 Carbon در درگاه GapGPT',
+    thinkingLevel: 'medium',
+    quotaMultiplier: 2.0,
+  },
 ];
 
 const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {

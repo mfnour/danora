@@ -845,6 +845,7 @@ var KNOWN_MODEL_IDS = [
   "gemini-helium",
   "gemini-3.1-pro-preview",
   "gemini-4-argon",
+  "gemini-4-carbon",
   "gpt-6-2-sol",
   "claude-sonnet-5-5",
   "gpt-6-1-terra",
@@ -867,6 +868,7 @@ var MODEL_POWER_RANK_SERVER = {
   "gpt-6-1-terra": 3,
   "claude-sonnet-5-5": 4,
   "gemini-4-argon": 4,
+  "gemini-4-carbon": 4,
   "gpt-6-2-sol": 4,
   "claude-opus-5-5": 5,
   "claude-fable-5-2": 5,
@@ -3053,6 +3055,20 @@ var AI_MODELS = [
     description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC Gemini 4 Argon \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
     thinkingLevel: "medium",
     quotaMultiplier: 2
+  },
+  {
+    id: "gemini-4-carbon",
+    apiModel: "gemini-4-carbon",
+    name: "Gemini 4 Carbon",
+    coreUseCase: "\u062A\u062D\u0644\u06CC\u0644 \u0648 \u0646\u06AF\u0627\u0631\u0634 \u0645\u062A\u0646",
+    intelligenceLevel: "\u062A\u062D\u0644\u06CC\u0644 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F3.\u06F0",
+    levelScore: 3,
+    powerTier: "\u062E\u0648\u0628",
+    powerRank: 4,
+    tierLabel: "\u062A\u062D\u0644\u06CC\u0644 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F3.\u06F0 \xB7 \u062E\u0648\u0628",
+    description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC Gemini 4 Carbon \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
+    thinkingLevel: "medium",
+    quotaMultiplier: 2
   }
 ];
 
@@ -3102,6 +3118,14 @@ var cachedPricingData = null;
 var PRICING_CACHE_TTL = 24 * 60 * 60 * 1e3;
 app.get("/api/models/pricing", async (_req, res) => {
   const fallbackData = [
+    {
+      model_name: "gemini-4-carbon",
+      model_type: "text",
+      pricing_type: "standard",
+      input_token_price: 4,
+      output_token_price: 20,
+      provider: "Google"
+    },
     {
       model_name: "gemini-4-argon",
       model_type: "text",
@@ -3902,7 +3926,8 @@ var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([
   "gemini-3.8-flash",
   "gemini-helium",
   "gemini-3.1-pro-preview",
-  "gemini-4-argon"
+  "gemini-4-argon",
+  "gemini-4-carbon"
 ]);
 var GAPGPT_CHAT_MODELS = new Map(AI_MODELS.map(({ id, apiModel }) => [id, apiModel]));
 var GAPGPT_IMAGE_MIMES = /* @__PURE__ */ new Set([...ALLOWED_IMAGE_MIMES, "image/webp", "image/gif"]);
