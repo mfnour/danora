@@ -317,6 +317,20 @@ export const AI_MODELS: AIModelConfig[] = [
     thinkingLevel: 'medium',
     quotaMultiplier: 2.0,
   },
+  {
+    id: 'glm-5.4',
+    apiModel: 'glm-5.4',
+    name: 'GLM 5.4',
+    coreUseCase: 'استدلال، تحلیل و نگارش متن',
+    intelligenceLevel: 'تحلیل استاندارد ۲.۰',
+    levelScore: 2.0,
+    powerTier: 'متوسط',
+    powerRank: 3,
+    tierLabel: 'تحلیل استاندارد ۲.۰ · متوسط',
+    description: 'مدل متنی GLM 5.4 در درگاه GapGPT',
+    thinkingLevel: 'medium',
+    quotaMultiplier: 1.5,
+  },
 ];
 
 const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {
