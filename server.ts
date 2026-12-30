@@ -4,7 +4,6 @@ import path from 'path';
 import fs from 'fs';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
-import { GoogleGenAI } from '@google/genai';
 import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
 import {
@@ -64,6 +63,8 @@ import {
 } from './serverAdminStore.ts';
 import { handleGetWorkspace, handlePutWorkspace } from './serverWorkspace.ts';
 
+import { AI_MODELS, DEFAULT_MODEL_ID } from './src/data/defaults.ts';
+
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const isProd = process.env.NODE_ENV === 'production';
@@ -79,21 +80,6 @@ const ALLOWED_IMAGE_MIMES = new Set([
 ]);
 
 const ALLOWED_DOC_MIMES = new Set(['application/pdf']);
-
-let geminiClient: GoogleGenAI | null = null;
-function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY_MISSING');
-  }
-  if (!geminiClient) {
-    geminiClient = new GoogleGenAI({
-      apiKey,
-      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-    });
-  }
-  return geminiClient;
-}
 
 function approxTokens(text: string): number {
   if (!text) return 0;
@@ -130,7 +116,7 @@ function sanitizeFileName(name: string): string {
 
 // Health check
 app.get('/api/health', (_req: Request, res: Response) => {
-  res.json({ ok: true, hasKey: Boolean(process.env.GEMINI_API_KEY) });
+  res.json({ ok: true, hasKey: Boolean(getGapGptApiKey()) });
 });
 
 // Public platform config & active user alerts
@@ -821,15 +807,13 @@ app.post('/api/article/assist', requireAuth, async (req: AuthenticatedRequest, r
     return;
   }
 
-  let ai: GoogleGenAI;
-  try {
-    ai = getGeminiClient();
-  } catch {
-    res.status(503).json({
-      error: 'کلید دسترسی سرویس هوش مصنوعی تنظیم نشده است. لطفاً آن را در بخش Settings > Secrets بررسی کنید.',
-    });
+  const modelId = DEFAULT_MODEL_ID;
+  if (isModelDisabledByAdmin(modelId)) {
+    res.status(403).json({ error: 'مدل دستیار مقاله توسط مدیر سیستم غیرفعال شده است.' });
     return;
   }
+  const gapGptApiKey = requireGapGptKey(adminCfg, res);
+  if (!gapGptApiKey) return;
 
   const contextBlock = evaluationContext
     ? `\n\nمشخصات تنظیم‌شده ارزیابی:\n${evaluationContext}\n`
@@ -851,13 +835,14 @@ app.post('/api/article/assist', requireAuth, async (req: AuthenticatedRequest, r
 
   const userId = req.authUser?.id || '';
   const estimatedInputTokens = approxTokens(systemInstruction + prompt);
+  const quotaMultiplier = getEffectiveModelMultiplier(modelId, 1.5);
   const reservation = reserveUsage({
     userId,
     chatId: `assist-${mode}`,
     chatTitle: mode === 'peer_review' ? 'گزارش داوری AI' : mode === 'format_citations' ? `قالب‌بندی ${style}` : 'اصلاح هوشمند متن',
-    modelId: 'claude-sonnet-5-5',
+    modelId,
     estimatedInputTokens,
-    quotaMultiplier: 1.5,
+    quotaMultiplier,
   });
 
   if (!reservation.ok) {
@@ -866,21 +851,17 @@ app.post('/api/article/assist', requireAuth, async (req: AuthenticatedRequest, r
   }
 
   try {
-    const result = await ai.interactions.create({
-      model: 'gemini-helium',
-      input: prompt,
-      system_instruction: systemInstruction,
-      generation_config: { thinking_level: 'medium' },
-      store: false,
-    });
-    const output =
-      (result as unknown as { outputs?: Array<{ text?: string }> }).outputs
-        ?.map((o) => o.text || '')
-        .join('') || '';
-    finalizeUsage(reservation.recordId, estimatedInputTokens, approxTokens(output), 1.5, 'completed');
+    const model = GAPGPT_CHAT_MODELS.get(modelId);
+    if (!model) throw new Error('مدل دستیار مقاله در فهرست مدل‌های فعال دانورا نیست.');
+    const input = [{ type: 'user_input', content: [{ type: 'text', text: prompt }] }];
+    let output = '';
+    for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, input)) {
+      output += delta;
+    }
+    finalizeUsage(reservation.recordId, estimatedInputTokens, approxTokens(output), quotaMultiplier, 'completed');
     res.json({ result: output.trim() });
   } catch (err) {
-    finalizeUsage(reservation.recordId, estimatedInputTokens, 0, 1.5, 'error');
+    finalizeUsage(reservation.recordId, estimatedInputTokens, 0, quotaMultiplier, 'error');
     const rawMsg = err instanceof Error ? err.message : 'خطا در اجرای دستیار هوش مصنوعی.';
     res.status(500).json({ error: rawMsg });
   }
@@ -1028,8 +1009,6 @@ function buildContentBlocks(msg: IncomingMessage, imageMimes = ALLOWED_IMAGE_MIM
   return blocks;
 }
 
-const LUNA_MODEL = 'gpt-6-luna';
-const TERRA_MODEL = 'gpt-6.1-terra';
 const GEMMA_MODEL = 'gapgpt-gemma-26b-a4b';
 const DEEPSEEK_FLASH_MODEL = 'gapgpt/deepseek-v4.1-flash';
 const ASTRA_MODEL = 'gpt-6.3-astra';
@@ -1040,24 +1019,34 @@ const GAPGPT_TEXT_ONLY_MODELS = new Set([
   ASTRA_MODEL,
   HAIKU_MODEL,
 ]);
-const GAPGPT_CHAT_MODELS = new Map([
-  ['claude-sonnet-5-5', 'claude-sonnet-5-6'],
-  [LUNA_MODEL, LUNA_MODEL],
-  [HAIKU_MODEL, HAIKU_MODEL],
-  ['gpt-6-1-terra', TERRA_MODEL],
-  ['gpt-6-2-sol', 'gpt-6.2-sol'],
-  ['gpt-6-3-astra', ASTRA_MODEL],
-  [GEMMA_MODEL, GEMMA_MODEL],
-  ['deepseek-v4-1-flash', DEEPSEEK_FLASH_MODEL],
-]);
+const GAPGPT_CHAT_MODELS = new Map<string, string>(AI_MODELS.map(({ id, apiModel }) => [id, apiModel]));
 const GAPGPT_IMAGE_MIMES = new Set([...ALLOWED_IMAGE_MIMES, 'image/webp', 'image/gif']);
+
+function requireGapGptKey(adminCfg: ReturnType<typeof readAdminConfig>, res: Response): string | null {
+  const provider = adminCfg.providers.find((entry) => entry.id === 'gapgpt');
+  if (!provider?.enabled) {
+    res.status(503).json({ error: 'درگاه GapGPT فعال نیست.' });
+    return null;
+  }
+  const gapGptApiKey = getGapGptApiKey();
+  if (!gapGptApiKey) {
+    res.status(503).json({ error: 'کلید API درگاه GapGPT در پنل مدیریت تنظیم نشده است.' });
+    return null;
+  }
+  const configuredUrl = provider.baseUrl.replace(/\/+$/, '');
+  if (configuredUrl !== GAPGPT_BASE_URL && configuredUrl !== `${GAPGPT_BASE_URL}/chat/completions`) {
+    res.status(503).json({ error: 'نشانی درگاه GapGPT باید https://api.gapgpt.ir/v1 باشد.' });
+    return null;
+  }
+  return gapGptApiKey;
+}
 
 async function* streamGapGptChat(
   apiKey: string,
   model: string,
   systemInstruction: string,
   inputSteps: Array<Record<string, unknown>>,
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ): AsyncGenerator<string> {
   const messages = inputSteps.map((step) => {
     const blocks = step.content as Array<Record<string, unknown>>;
@@ -1128,7 +1117,7 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
     return;
   }
 
-  const displayModelId = String(req.body?.modelId || 'claude-sonnet-5-5').slice(0, 64);
+  const displayModelId = String(req.body?.modelId || DEFAULT_MODEL_ID).slice(0, 64);
   if (isModelDisabledByAdmin(displayModelId)) {
     res.status(403).json({
       error: `مدل انتخاب‌شده (${displayModelId}) موقتاً توسط مدیر سیستم غیرفعال شده است. لطفاً مدل دیگری را انتخاب کنید.`,
@@ -1167,23 +1156,10 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
     return;
   }
 
-  const provider = adminCfg.providers.find((entry) => entry.id === 'gapgpt');
-  if (!provider?.enabled) {
-    res.status(503).json({ error: `درگاه GapGPT برای مدل ${model} فعال نیست.` });
-    return;
-  }
-  const gapGptApiKey = getGapGptApiKey();
-  if (!gapGptApiKey) {
-    res.status(503).json({ error: 'کلید API درگاه GapGPT در پنل مدیریت تنظیم نشده است.' });
-    return;
-  }
-  const configuredUrl = provider.baseUrl.replace(/\/+$/, '');
-  if (configuredUrl !== GAPGPT_BASE_URL && configuredUrl !== `${GAPGPT_BASE_URL}/chat/completions`) {
-    res.status(503).json({ error: 'نشانی درگاه GapGPT باید https://api.gapgpt.ir/v1 باشد.' });
-    return;
-  }
+  const gapGptApiKey = requireGapGptKey(adminCfg, res);
+  if (!gapGptApiKey) return;
 
-  // Convert conversation history to stateless Interactions API turns
+  // Convert conversation history to GapGPT message content.
   const inputSteps: Array<Record<string, unknown>> = [];
   let inputCharCount = systemInstruction.length;
 

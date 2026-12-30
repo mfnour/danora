@@ -558,12 +558,10 @@ export default function App() {
         headers: authHeaders({ 'Content-Type': 'application/json' }),
         signal: controller.signal,
         body: JSON.stringify({
-          model: modelCfg.apiModel,
           modelId: targetChat.modelId,
           quotaMultiplier: modelCfg.quotaMultiplier,
           chatId: targetChat.id,
           chatTitle: targetChat.title,
-          thinkingLevel: modelCfg.thinkingLevel,
           systemInstruction,
           messages: historyMessages.map((m) => ({
             role: m.role,

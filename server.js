@@ -5,7 +5,6 @@ import path5 from "path";
 import fs5 from "fs";
 import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
-import { GoogleGenAI } from "@google/genai";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
 
@@ -2831,6 +2830,123 @@ function handlePutWorkspace(req, res) {
   }
 }
 
+// src/data/defaults.ts
+var DEFAULT_MODEL_ID = "claude-sonnet-5-5";
+var AI_MODELS = [
+  {
+    id: "gpt-6-3-astra",
+    apiModel: "gpt-6.3-astra",
+    name: "GPT-6.3-Astra",
+    coreUseCase: "\u062A\u062D\u0644\u06CC\u0644 \u0627\u0633\u062A\u062F\u0644\u0627\u0644\u200C\u0647\u0627\u06CC \u067E\u06CC\u0686\u06CC\u062F\u0647 \u0648 \u062F\u0627\u0648\u0631\u06CC \u0645\u0642\u0627\u0644\u0647",
+    intelligenceLevel: "\u062A\u062D\u0644\u06CC\u0644 \u0641\u0648\u0642 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F4.\u06F0",
+    levelScore: 4,
+    powerTier: "\u0639\u0627\u0644\u06CC",
+    powerRank: 5,
+    tierLabel: "\u062A\u062D\u0644\u06CC\u0644 \u0641\u0648\u0642 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F4.\u06F0 \xB7 \u0639\u0627\u0644\u06CC",
+    description: "\u062A\u062D\u0644\u06CC\u0644 \u0627\u0633\u062A\u062F\u0644\u0627\u0644\u200C\u0647\u0627\u06CC \u067E\u06CC\u0686\u06CC\u062F\u0647 \u0648 \u062F\u0627\u0648\u0631\u06CC \u0645\u0642\u0627\u0644\u0647",
+    thinkingLevel: "high",
+    quotaMultiplier: 4
+  },
+  {
+    id: "gpt-6-2-sol",
+    apiModel: "gpt-6.2-sol",
+    name: "GPT-6.2-Sol",
+    coreUseCase: "\u0627\u0633\u062A\u062F\u0644\u0627\u0644 \u0645\u0646\u0637\u0642\u06CC \u0648 \u0633\u0627\u062E\u062A\u0627\u0631\u062F\u0647\u06CC \u0628\u0647 \u0645\u0642\u0627\u0644\u0647",
+    intelligenceLevel: "\u062A\u062D\u0644\u06CC\u0644 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F3.\u06F0",
+    levelScore: 3,
+    powerTier: "\u062E\u0648\u0628",
+    powerRank: 4,
+    tierLabel: "\u062A\u062D\u0644\u06CC\u0644 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F3.\u06F0 \xB7 \u062E\u0648\u0628",
+    description: "\u0627\u0633\u062A\u062F\u0644\u0627\u0644 \u0645\u0646\u0637\u0642\u06CC \u0648 \u0633\u0627\u062E\u062A\u0627\u0631\u062F\u0647\u06CC \u0628\u0647 \u0645\u0642\u0627\u0644\u0647",
+    thinkingLevel: "high",
+    quotaMultiplier: 3
+  },
+  {
+    id: "claude-sonnet-5-5",
+    apiModel: "claude-sonnet-5-6",
+    name: "Claude Sonnet 5.6",
+    coreUseCase: "\u0628\u0627\u0632\u0646\u0648\u06CC\u0633\u06CC \u062D\u0631\u0641\u0647\u200C\u0627\u06CC \u0648 \u0627\u0635\u0644\u0627\u062D \u0644\u062D\u0646",
+    intelligenceLevel: "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F2.\u06F5",
+    levelScore: 2.5,
+    powerTier: "\u062E\u0648\u0628",
+    powerRank: 4,
+    tierLabel: "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F2.\u06F5 \xB7 \u062E\u0648\u0628",
+    description: "\u0628\u0627\u0632\u0646\u0648\u06CC\u0633\u06CC \u062D\u0631\u0641\u0647\u200C\u0627\u06CC \u0648 \u0627\u0635\u0644\u0627\u062D \u0644\u062D\u0646",
+    thinkingLevel: "medium",
+    quotaMultiplier: 2.5
+  },
+  {
+    id: "gpt-6-1-terra",
+    apiModel: "gpt-6.1-terra",
+    name: "GPT-6.1-Terra",
+    coreUseCase: "\u062A\u062F\u0648\u06CC\u0646 \u067E\u06CC\u0634\u200C\u0646\u0648\u06CC\u0633 \u0648 \u0646\u06AF\u0627\u0631\u0634 \u0628\u062E\u0634\u200C\u0647\u0627",
+    intelligenceLevel: "\u0646\u06AF\u0627\u0631\u0634 \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F \u06F2.\u06F0",
+    levelScore: 2,
+    powerTier: "\u0645\u062A\u0648\u0633\u0637",
+    powerRank: 3,
+    tierLabel: "\u0646\u06AF\u0627\u0631\u0634 \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F \u06F2.\u06F0 \xB7 \u0645\u062A\u0648\u0633\u0637",
+    description: "\u062A\u062F\u0648\u06CC\u0646 \u067E\u06CC\u0634\u200C\u0646\u0648\u06CC\u0633 \u0648 \u0646\u06AF\u0627\u0631\u0634 \u0628\u062E\u0634\u200C\u0647\u0627",
+    thinkingLevel: "medium",
+    quotaMultiplier: 2
+  },
+  {
+    id: "gpt-6-luna",
+    apiModel: "gpt-6-luna",
+    name: "GPT-6-Luna",
+    coreUseCase: "\u0627\u0635\u0644\u0627\u062D \u06AF\u0631\u0627\u0645\u0631\u06CC \u0648 \u0648\u06CC\u0631\u0627\u0633\u062A\u0627\u0631\u06CC \u0633\u0631\u06CC\u0639",
+    intelligenceLevel: "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F \u06F1.\u06F5",
+    levelScore: 1.5,
+    powerTier: "\u0633\u0628\u06A9",
+    powerRank: 2,
+    tierLabel: "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F \u06F1.\u06F5 \xB7 \u0633\u0628\u06A9",
+    description: "\u0627\u0635\u0644\u0627\u062D \u06AF\u0631\u0627\u0645\u0631\u06CC \u0648 \u0648\u06CC\u0631\u0627\u0633\u062A\u0627\u0631\u06CC \u0633\u0631\u06CC\u0639",
+    thinkingLevel: "low",
+    quotaMultiplier: 1.5
+  },
+  {
+    id: "claude-haiku-5-5",
+    apiModel: "claude-haiku-5-5",
+    name: "Claude-Haiku-5-5",
+    coreUseCase: "\u062E\u0644\u0627\u0635\u0647\u200C\u0633\u0627\u0632\u06CC \u0648 \u0627\u0633\u062A\u062E\u0631\u0627\u062C \u0646\u06A9\u0627\u062A",
+    intelligenceLevel: "\u062E\u0644\u0627\u0635\u0647\u200C\u0633\u0627\u0632\u06CC \u06F1.\u06F0",
+    levelScore: 1,
+    powerTier: "\u0633\u0628\u06A9",
+    powerRank: 2,
+    tierLabel: "\u062E\u0644\u0627\u0635\u0647\u200C\u0633\u0627\u0632\u06CC \u06F1.\u06F0 \xB7 \u0633\u0628\u06A9",
+    description: "\u062E\u0644\u0627\u0635\u0647\u200C\u0633\u0627\u0632\u06CC \u0648 \u0627\u0633\u062A\u062E\u0631\u0627\u062C \u0646\u06A9\u0627\u062A",
+    thinkingLevel: "low",
+    quotaMultiplier: 1
+  },
+  {
+    id: "deepseek-v4-1-flash",
+    apiModel: "gapgpt/deepseek-v4.1-flash",
+    name: "DeepSeek V4.1 Flash (\u0645\u06CC\u0632\u0628\u0627\u0646\u06CC \u0627\u06CC\u0631\u0627\u0646)",
+    coreUseCase: "\u067E\u0631\u062F\u0627\u0632\u0634 \u0633\u0631\u06CC\u0639 \u0628\u0627 \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647\u06CC\u0646\u0647 \u0648 \u0647\u0632\u06CC\u0646\u0647 \u0627\u0642\u062A\u0635\u0627\u062F\u06CC",
+    intelligenceLevel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u0633\u0631\u06CC\u0639 \u06F1.\u06F0",
+    levelScore: 1,
+    powerTier: "\u0633\u0628\u06A9",
+    powerRank: 2,
+    tierLabel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u0633\u0631\u06CC\u0639 \u06F1.\u06F0 \xB7 \u0633\u0628\u06A9",
+    description: "\u067E\u0631\u062F\u0627\u0632\u0634 \u0633\u0631\u06CC\u0639 \u0628\u0627 \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647\u06CC\u0646\u0647 \u0648 \u0647\u0632\u06CC\u0646\u0647 \u0627\u0642\u062A\u0635\u0627\u062F\u06CC",
+    thinkingLevel: "low",
+    quotaMultiplier: 1
+  },
+  {
+    id: "gapgpt-gemma-26b-a4b",
+    apiModel: "gapgpt-gemma-26b-a4b",
+    name: "GapGPT Gemma 26B A4B",
+    coreUseCase: "\u067E\u0631\u0633\u0634 \u0648 \u067E\u0627\u0633\u062E\u060C \u062E\u0644\u0627\u0635\u0647\u200C\u0633\u0627\u0632\u06CC \u0648 \u0628\u0627\u0632\u0646\u0648\u06CC\u0633\u06CC \u0645\u062A\u0646",
+    intelligenceLevel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u067E\u0627\u06CC\u0647 \u06F0.\u06F5",
+    levelScore: 0.5,
+    powerTier: "\u06A9\u0645",
+    powerRank: 1,
+    tierLabel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u067E\u0627\u06CC\u0647 \u06F0.\u06F5 \xB7 \u06A9\u0645",
+    description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC \u0627\u0642\u062A\u0635\u0627\u062F\u06CC \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
+    thinkingLevel: "minimal",
+    quotaMultiplier: 0.5
+  }
+];
+
 // server.ts
 var app = express();
 var PORT = Number(process.env.PORT || 3e3);
@@ -2843,20 +2959,6 @@ var ALLOWED_IMAGE_MIMES = /* @__PURE__ */ new Set([
   "image/gif"
 ]);
 var ALLOWED_DOC_MIMES = /* @__PURE__ */ new Set(["application/pdf"]);
-var geminiClient = null;
-function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY_MISSING");
-  }
-  if (!geminiClient) {
-    geminiClient = new GoogleGenAI({
-      apiKey,
-      httpOptions: { headers: { "User-Agent": "aistudio-build" } }
-    });
-  }
-  return geminiClient;
-}
 function approxTokens(text) {
   if (!text) return 0;
   return Math.max(1, Math.ceil(text.length / 3.2));
@@ -2882,7 +2984,7 @@ function sanitizeFileName(name) {
   return path5.basename(String(name || "file")).slice(0, 160);
 }
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, hasKey: Boolean(process.env.GEMINI_API_KEY) });
+  res.json({ ok: true, hasKey: Boolean(getGapGptApiKey()) });
 });
 app.get("/api/platform/config", (_req, res) => {
   res.json(getPublicPlatformConfig());
@@ -3457,15 +3559,13 @@ app.post("/api/article/assist", requireAuth, async (req, res) => {
     res.status(400).json({ error: "\u0645\u062A\u0646\u06CC \u0628\u0631\u0627\u06CC \u067E\u0631\u062F\u0627\u0632\u0634 \u0627\u0631\u0633\u0627\u0644 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
     return;
   }
-  let ai;
-  try {
-    ai = getGeminiClient();
-  } catch {
-    res.status(503).json({
-      error: "\u06A9\u0644\u06CC\u062F \u062F\u0633\u062A\u0631\u0633\u06CC \u0633\u0631\u0648\u06CC\u0633 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A. \u0644\u0637\u0641\u0627\u064B \u0622\u0646 \u0631\u0627 \u062F\u0631 \u0628\u062E\u0634 Settings > Secrets \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F."
-    });
+  const modelId = DEFAULT_MODEL_ID;
+  if (isModelDisabledByAdmin(modelId)) {
+    res.status(403).json({ error: "\u0645\u062F\u0644 \u062F\u0633\u062A\u06CC\u0627\u0631 \u0645\u0642\u0627\u0644\u0647 \u062A\u0648\u0633\u0637 \u0645\u062F\u06CC\u0631 \u0633\u06CC\u0633\u062A\u0645 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u0634\u062F\u0647 \u0627\u0633\u062A." });
     return;
   }
+  const gapGptApiKey = requireGapGptKey(adminCfg, res);
+  if (!gapGptApiKey) return;
   const contextBlock = evaluationContext ? `
 
 \u0645\u0634\u062E\u0635\u0627\u062A \u062A\u0646\u0638\u06CC\u0645\u200C\u0634\u062F\u0647 \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC:
@@ -3493,31 +3593,31 @@ ${text}`;
   }
   const userId = req.authUser?.id || "";
   const estimatedInputTokens = approxTokens(systemInstruction + prompt);
+  const quotaMultiplier = getEffectiveModelMultiplier(modelId, 1.5);
   const reservation = reserveUsage({
     userId,
     chatId: `assist-${mode}`,
     chatTitle: mode === "peer_review" ? "\u06AF\u0632\u0627\u0631\u0634 \u062F\u0627\u0648\u0631\u06CC AI" : mode === "format_citations" ? `\u0642\u0627\u0644\u0628\u200C\u0628\u0646\u062F\u06CC ${style}` : "\u0627\u0635\u0644\u0627\u062D \u0647\u0648\u0634\u0645\u0646\u062F \u0645\u062A\u0646",
-    modelId: "claude-sonnet-5-5",
+    modelId,
     estimatedInputTokens,
-    quotaMultiplier: 1.5
+    quotaMultiplier
   });
   if (!reservation.ok) {
     res.status(429).json({ error: reservation.error });
     return;
   }
   try {
-    const result = await ai.interactions.create({
-      model: "gemini-helium",
-      input: prompt,
-      system_instruction: systemInstruction,
-      generation_config: { thinking_level: "medium" },
-      store: false
-    });
-    const output = result.outputs?.map((o) => o.text || "").join("") || "";
-    finalizeUsage(reservation.recordId, estimatedInputTokens, approxTokens(output), 1.5, "completed");
+    const model = GAPGPT_CHAT_MODELS.get(modelId);
+    if (!model) throw new Error("\u0645\u062F\u0644 \u062F\u0633\u062A\u06CC\u0627\u0631 \u0645\u0642\u0627\u0644\u0647 \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0645\u062F\u0644\u200C\u0647\u0627\u06CC \u0641\u0639\u0627\u0644 \u062F\u0627\u0646\u0648\u0631\u0627 \u0646\u06CC\u0633\u062A.");
+    const input = [{ type: "user_input", content: [{ type: "text", text: prompt }] }];
+    let output = "";
+    for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, input)) {
+      output += delta;
+    }
+    finalizeUsage(reservation.recordId, estimatedInputTokens, approxTokens(output), quotaMultiplier, "completed");
     res.json({ result: output.trim() });
   } catch (err) {
-    finalizeUsage(reservation.recordId, estimatedInputTokens, 0, 1.5, "error");
+    finalizeUsage(reservation.recordId, estimatedInputTokens, 0, quotaMultiplier, "error");
     const rawMsg = err instanceof Error ? err.message : "\u062E\u0637\u0627 \u062F\u0631 \u0627\u062C\u0631\u0627\u06CC \u062F\u0633\u062A\u06CC\u0627\u0631 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC.";
     res.status(500).json({ error: rawMsg });
   }
@@ -3623,8 +3723,6 @@ ${String(att.extractedText).slice(0, 8e4)}
   }
   return blocks;
 }
-var LUNA_MODEL = "gpt-6-luna";
-var TERRA_MODEL = "gpt-6.1-terra";
 var GEMMA_MODEL = "gapgpt-gemma-26b-a4b";
 var DEEPSEEK_FLASH_MODEL = "gapgpt/deepseek-v4.1-flash";
 var ASTRA_MODEL = "gpt-6.3-astra";
@@ -3635,17 +3733,26 @@ var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([
   ASTRA_MODEL,
   HAIKU_MODEL
 ]);
-var GAPGPT_CHAT_MODELS = /* @__PURE__ */ new Map([
-  ["claude-sonnet-5-5", "claude-sonnet-5-6"],
-  [LUNA_MODEL, LUNA_MODEL],
-  [HAIKU_MODEL, HAIKU_MODEL],
-  ["gpt-6-1-terra", TERRA_MODEL],
-  ["gpt-6-2-sol", "gpt-6.2-sol"],
-  ["gpt-6-3-astra", ASTRA_MODEL],
-  [GEMMA_MODEL, GEMMA_MODEL],
-  ["deepseek-v4-1-flash", DEEPSEEK_FLASH_MODEL]
-]);
+var GAPGPT_CHAT_MODELS = new Map(AI_MODELS.map(({ id, apiModel }) => [id, apiModel]));
 var GAPGPT_IMAGE_MIMES = /* @__PURE__ */ new Set([...ALLOWED_IMAGE_MIMES, "image/webp", "image/gif"]);
+function requireGapGptKey(adminCfg, res) {
+  const provider = adminCfg.providers.find((entry) => entry.id === "gapgpt");
+  if (!provider?.enabled) {
+    res.status(503).json({ error: "\u062F\u0631\u06AF\u0627\u0647 GapGPT \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A." });
+    return null;
+  }
+  const gapGptApiKey = getGapGptApiKey();
+  if (!gapGptApiKey) {
+    res.status(503).json({ error: "\u06A9\u0644\u06CC\u062F API \u062F\u0631\u06AF\u0627\u0647 GapGPT \u062F\u0631 \u067E\u0646\u0644 \u0645\u062F\u06CC\u0631\u06CC\u062A \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+    return null;
+  }
+  const configuredUrl = provider.baseUrl.replace(/\/+$/, "");
+  if (configuredUrl !== GAPGPT_BASE_URL && configuredUrl !== `${GAPGPT_BASE_URL}/chat/completions`) {
+    res.status(503).json({ error: "\u0646\u0634\u0627\u0646\u06CC \u062F\u0631\u06AF\u0627\u0647 GapGPT \u0628\u0627\u06CC\u062F https://api.gapgpt.ir/v1 \u0628\u0627\u0634\u062F." });
+    return null;
+  }
+  return gapGptApiKey;
+}
 async function* streamGapGptChat(apiKey, model, systemInstruction, inputSteps, signal) {
   const messages = inputSteps.map((step) => {
     const blocks = step.content;
@@ -3701,7 +3808,7 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
     res.status(503).json({ error: adminCfg.platform.maintenanceMessage });
     return;
   }
-  const displayModelId = String(req.body?.modelId || "claude-sonnet-5-5").slice(0, 64);
+  const displayModelId = String(req.body?.modelId || DEFAULT_MODEL_ID).slice(0, 64);
   if (isModelDisabledByAdmin(displayModelId)) {
     res.status(403).json({
       error: `\u0645\u062F\u0644 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 (${displayModelId}) \u0645\u0648\u0642\u062A\u0627\u064B \u062A\u0648\u0633\u0637 \u0645\u062F\u06CC\u0631 \u0633\u06CC\u0633\u062A\u0645 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u0634\u062F\u0647 \u0627\u0633\u062A. \u0644\u0637\u0641\u0627\u064B \u0645\u062F\u0644 \u062F\u06CC\u06AF\u0631\u06CC \u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F.`
@@ -3727,21 +3834,8 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
     res.status(400).json({ error: "\u067E\u06CC\u0627\u0645\u06CC \u0628\u0631\u0627\u06CC \u0627\u0631\u0633\u0627\u0644 \u0648\u062C\u0648\u062F \u0646\u062F\u0627\u0631\u062F." });
     return;
   }
-  const provider = adminCfg.providers.find((entry) => entry.id === "gapgpt");
-  if (!provider?.enabled) {
-    res.status(503).json({ error: `\u062F\u0631\u06AF\u0627\u0647 GapGPT \u0628\u0631\u0627\u06CC \u0645\u062F\u0644 ${model} \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A.` });
-    return;
-  }
-  const gapGptApiKey = getGapGptApiKey();
-  if (!gapGptApiKey) {
-    res.status(503).json({ error: "\u06A9\u0644\u06CC\u062F API \u062F\u0631\u06AF\u0627\u0647 GapGPT \u062F\u0631 \u067E\u0646\u0644 \u0645\u062F\u06CC\u0631\u06CC\u062A \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
-    return;
-  }
-  const configuredUrl = provider.baseUrl.replace(/\/+$/, "");
-  if (configuredUrl !== GAPGPT_BASE_URL && configuredUrl !== `${GAPGPT_BASE_URL}/chat/completions`) {
-    res.status(503).json({ error: "\u0646\u0634\u0627\u0646\u06CC \u062F\u0631\u06AF\u0627\u0647 GapGPT \u0628\u0627\u06CC\u062F https://api.gapgpt.ir/v1 \u0628\u0627\u0634\u062F." });
-    return;
-  }
+  const gapGptApiKey = requireGapGptKey(adminCfg, res);
+  if (!gapGptApiKey) return;
   const inputSteps = [];
   let inputCharCount = systemInstruction.length;
   for (const msg of messages) {

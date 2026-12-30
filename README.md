@@ -161,7 +161,6 @@ npx --yes tsx --test serverAdminMetrics.test.ts serverAdminStore.test.ts serverS
 
 برای راه‌اندازی سرور، متغیرهای محیطی زیر در فایل `.env` تنظیم می‌شوند (هیچ کلید واقعی نباید در مخزن گیت قرار گیرد):
 
-- `GEMINI_API_KEY`: کلید ارتباط سرورمحور با مدل‌های Gemini (زیرساخت پایه هوش مصنوعی پلتفرم).
 - `APP_URL`: نشانی اصلی سامانه (مثلاً `http://localhost:3000`).
 - `ADMIN_USERNAME` و `ADMIN_PASSWORD`: مشخصات اولیه حساب مدیر سیستم جهت اولین راه‌اندازی.
 - `GAPGPT_API_KEY`: کلید سرورساید درگاه انحصاری **GapGPT** برای پشتیبانی از مدل‌های هوش مصنوعی در پنل مدیریت.

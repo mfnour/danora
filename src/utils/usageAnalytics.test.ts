@@ -16,7 +16,7 @@ import {
 const SAMPLE_MODELS: AIModelConfig[] = [
   {
     id: 'gpt-6-3-astra',
-    apiModel: 'gemini-4-hydrogen',
+    apiModel: 'gpt-6.3-astra',
     name: 'GPT-6.3-Astra',
     coreUseCase: 'تحلیل پیچیده',
     intelligenceLevel: 'تحلیل فوق پیشرفته ۴.۰',
@@ -30,7 +30,7 @@ const SAMPLE_MODELS: AIModelConfig[] = [
   },
   {
     id: 'claude-sonnet-5-5',
-    apiModel: 'gemini-helium',
+    apiModel: 'claude-sonnet-5-6',
     name: 'Claude-Sonnet-5-5',
     coreUseCase: 'نگارش علمی',
     intelligenceLevel: 'نگارش پیشرفته ۲.۵',
