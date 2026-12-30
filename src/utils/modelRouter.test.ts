@@ -8,16 +8,16 @@ test('selectModelForPrompt routes complex review and critique prompts to GPT-6.3
   assert.equal(res.confidence, 'high');
 });
 
-test('selectModelForPrompt routes Q1 / specialist deep writing to Claude-Opus-5-5', () => {
+test('selectModelForPrompt routes Q1 / specialist deep writing to GPT-6.3-Astra', () => {
   const res = selectModelForPrompt('یک مقاله مرور نظام‌مند برای مجله Nature در تراز Q1 بنویس.');
-  assert.equal(res.modelId, 'claude-opus-5-5');
+  assert.equal(res.modelId, 'gpt-6-3-astra');
 });
 
-test('selectModelForPrompt routes multimodal attachments to Gemini-4-Argon', () => {
+test('selectModelForPrompt routes multimodal attachments to GPT-6.2-Sol', () => {
   const res = selectModelForPrompt('این داده‌ها را بررسی کن', [
     { kind: 'spreadsheet', size: 1024, extractedText: 'a,b\n1,2' },
   ]);
-  assert.equal(res.modelId, 'gemini-4-argon');
+  assert.equal(res.modelId, 'gpt-6-2-sol');
 });
 
 test('selectModelForPrompt routes structuring, rewriting, drafting, grammar, and summarizing accurately', () => {
@@ -28,9 +28,9 @@ test('selectModelForPrompt routes structuring, rewriting, drafting, grammar, and
   assert.equal(selectModelForPrompt('نکات کلیدی این متن را خلاصه کن').modelId, 'claude-haiku-5-5');
 });
 
-test('selectModelForPrompt routes very long general texts to DeepSeek-V4-Pro and short queries to Flash', () => {
+test('selectModelForPrompt routes very long general texts to DeepSeek-V4.1-Flash and short queries to Flash', () => {
   const longText = 'این یک متن طولانی پژوهشی است. '.repeat(60);
-  assert.equal(selectModelForPrompt(longText).modelId, 'deepseek-v4-pro');
-  assert.equal(selectModelForPrompt('سلام، چطوری؟').modelId, 'gemini-flash');
+  assert.equal(selectModelForPrompt(longText).modelId, 'deepseek-v4-1-flash');
+  assert.equal(selectModelForPrompt('سلام، چطوری؟').modelId, 'gapgpt-gemma-26b-a4b');
   assert.equal(selectModelForPrompt('').modelId, 'claude-sonnet-5-5');
 });

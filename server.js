@@ -839,17 +839,12 @@ var ADMIN_SECRETS_FILE = path2.resolve(DATA_DIR2, "admin-secrets.json");
 var ADMIN_VAULT_KEY_FILE = path2.resolve(DATA_DIR2, ".admin-vault.key");
 var KNOWN_MODEL_IDS = [
   "gpt-6-3-astra",
-  "claude-opus-5-5",
   "gpt-6-2-sol",
-  "gemini-4-argon",
   "claude-sonnet-5-5",
   "gpt-6-1-terra",
-  "deepseek-v4-pro",
   "gpt-6-luna",
   "gapgpt-gemma-26b-a4b",
   "claude-haiku-5-5",
-  "gemini-flash",
-  "gpt-flash-nano",
   "deepseek-v4-1-flash"
 ];
 var MODEL_POWER_RANK_SERVER = {
@@ -2841,12 +2836,6 @@ var app = express();
 var PORT = Number(process.env.PORT || 3e3);
 var isProd = process.env.NODE_ENV === "production";
 app.use(express.json({ limit: "25mb" }));
-var ALLOWED_MODELS = /* @__PURE__ */ new Set([
-  "gemini-3.5-flash-lite",
-  "gemini-helium",
-  "gemini-4-hydrogen"
-]);
-var ALLOWED_THINKING_LEVELS = /* @__PURE__ */ new Set(["minimal", "low", "medium", "high"]);
 var ALLOWED_IMAGE_MIMES = /* @__PURE__ */ new Set([
   "image/png",
   "image/jpeg",
@@ -2901,39 +2890,15 @@ app.get("/api/platform/config", (_req, res) => {
 var cachedPricingData = null;
 var PRICING_CACHE_TTL = 24 * 60 * 60 * 1e3;
 app.get("/api/models/pricing", async (_req, res) => {
-  const now = Date.now();
-  if (cachedPricingData && now - cachedPricingData.timestamp < PRICING_CACHE_TTL) {
-    res.json({ data: cachedPricingData.data, cached: true });
-    return;
-  }
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1e4);
-    const apiRes = await fetch("https://gapgpt.ir/api/v1/pricing", {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-        "Accept": "application/json"
-      },
-      signal: controller.signal
-    });
-    clearTimeout(timer);
-    if (apiRes.ok) {
-      const json = await apiRes.json();
-      const modelsList = Array.isArray(json) ? json : json && typeof json === "object" && "data" in json && Array.isArray(json.data) ? json.data : json && typeof json === "object" && "models" in json && Array.isArray(json.models) ? json.models : [];
-      if (Array.isArray(modelsList) && modelsList.length > 0) {
-        cachedPricingData = { data: modelsList, timestamp: now };
-        res.json({ data: modelsList });
-        return;
-      }
-    }
-  } catch (err) {
-    console.error("Failed to fetch GapGPT pricing:", err);
-  }
-  if (cachedPricingData) {
-    res.json({ data: cachedPricingData.data, stale: true });
-    return;
-  }
   const fallbackData = [
+    {
+      model_name: "claude-sonnet-5-6",
+      model_type: "multimodal",
+      pricing_type: "standard",
+      input_token_price: 2,
+      output_token_price: 10,
+      provider: "Anthropic"
+    },
     {
       model_name: "claude-haiku-5-5",
       model_type: "text",
@@ -2983,66 +2948,50 @@ app.get("/api/models/pricing", async (_req, res) => {
       provider: "GapGPT"
     },
     {
-      model_name: "gemini-3.5-flash-lite",
-      model_type: "text",
+      model_name: "gpt-6-luna",
+      model_type: "multimodal",
       pricing_type: "standard",
       input_token_price: 0.1,
-      output_token_price: 0.4,
-      provider: "Google",
-      uptime: { ratio: 1 },
-      ttft: { p50: 0.32 }
-    },
-    {
-      model_name: "gemini-helium",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 0.5,
-      output_token_price: 1.5,
-      provider: "Google",
-      uptime: { ratio: 0.99 },
-      ttft: { p50: 0.45 }
-    },
-    {
-      model_name: "gemini-4-hydrogen",
-      model_type: "multimodal",
-      pricing_type: "premium",
-      input_token_price: 1.2,
-      output_token_price: 4,
-      provider: "Google",
-      uptime: { ratio: 1 },
-      ttft: { p50: 0.58 }
-    },
-    {
-      model_name: "claude-3-5-sonnet",
-      model_type: "text",
-      pricing_type: "premium",
-      input_token_price: 3,
-      output_token_price: 15,
-      provider: "Anthropic",
-      uptime: { ratio: 0.995 },
-      ttft: { p50: 0.65 }
-    },
-    {
-      model_name: "gpt-4o",
-      model_type: "multimodal",
-      pricing_type: "premium",
-      input_token_price: 2.5,
-      output_token_price: 10,
-      provider: "OpenAI",
-      uptime: { ratio: 1 },
-      ttft: { p50: 0.4 }
-    },
-    {
-      model_name: "deepseek-chat",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 0.14,
-      output_token_price: 0.28,
-      provider: "DeepSeek",
-      uptime: { ratio: 0.985 },
-      ttft: { p50: 0.35 }
+      output_token_price: 0.5,
+      provider: "OpenAI"
     }
   ];
+  const now = Date.now();
+  if (cachedPricingData && now - cachedPricingData.timestamp < PRICING_CACHE_TTL) {
+    res.json({ data: cachedPricingData.data, cached: true });
+    return;
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1e4);
+    const apiRes = await fetch("https://gapgpt.ir/api/v1/pricing", {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        "Accept": "application/json"
+      },
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    if (apiRes.ok) {
+      const json = await apiRes.json();
+      const modelsList = Array.isArray(json) ? json : json && typeof json === "object" && "data" in json && Array.isArray(json.data) ? json.data : json && typeof json === "object" && "models" in json && Array.isArray(json.models) ? json.models : [];
+      if (Array.isArray(modelsList) && modelsList.length > 0) {
+        const data = fallbackData.map((fallback) => {
+          const live = modelsList.find((entry) => entry?.model_name === fallback.model_name);
+          return live ? { ...fallback, ...live } : fallback;
+        });
+        cachedPricingData = { data, timestamp: now };
+        res.json({ data });
+        return;
+      }
+    }
+  } catch (err) {
+    console.error("Failed to fetch GapGPT pricing:", err);
+  }
+  if (cachedPricingData) {
+    res.json({ data: cachedPricingData.data, stale: true });
+    return;
+  }
   res.json({ data: fallbackData, fallback: true });
 });
 app.get("/api/alerts/active", requireAuth, (req, res) => {
@@ -3687,6 +3636,7 @@ var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([
   HAIKU_MODEL
 ]);
 var GAPGPT_CHAT_MODELS = /* @__PURE__ */ new Map([
+  ["claude-sonnet-5-5", "claude-sonnet-5-6"],
   [LUNA_MODEL, LUNA_MODEL],
   [HAIKU_MODEL, HAIKU_MODEL],
   ["gpt-6-1-terra", TERRA_MODEL],
@@ -3766,16 +3716,10 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
     });
     return;
   }
-  const gapGptModel = GAPGPT_CHAT_MODELS.get(displayModelId);
-  const requestedModel = String(req.body?.model || "gemini-helium");
-  const model = gapGptModel ?? (ALLOWED_MODELS.has(requestedModel) ? requestedModel : "gemini-helium");
-  const rawThinking = String(req.body?.thinkingLevel || "medium").toLowerCase();
-  let thinkingLevel = ALLOWED_THINKING_LEVELS.has(rawThinking) ? rawThinking : "medium";
-  if (model === "gemini-4-hydrogen" && thinkingLevel === "minimal") {
-    thinkingLevel = "low";
-  }
-  if (model === "gemini-3.5-flash-lite") {
-    thinkingLevel = "minimal";
+  const model = GAPGPT_CHAT_MODELS.get(displayModelId);
+  if (!model) {
+    res.status(400).json({ error: "\u0645\u062F\u0644 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0645\u062F\u0644\u200C\u0647\u0627\u06CC \u0641\u0639\u0627\u0644 \u062F\u0627\u0646\u0648\u0631\u0627 \u0646\u06CC\u0633\u062A." });
+    return;
   }
   const systemInstruction = String(req.body?.systemInstruction || "").slice(0, 32e3);
   const messages = Array.isArray(req.body?.messages) ? req.body.messages.slice(-24) : [];
@@ -3783,33 +3727,20 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
     res.status(400).json({ error: "\u067E\u06CC\u0627\u0645\u06CC \u0628\u0631\u0627\u06CC \u0627\u0631\u0633\u0627\u0644 \u0648\u062C\u0648\u062F \u0646\u062F\u0627\u0631\u062F." });
     return;
   }
-  let gapGptApiKey = "";
-  let ai;
-  if (gapGptModel) {
-    const provider = adminCfg.providers.find((entry) => entry.id === "gapgpt");
-    if (!provider?.enabled) {
-      res.status(503).json({ error: `\u062F\u0631\u06AF\u0627\u0647 GapGPT \u0628\u0631\u0627\u06CC \u0645\u062F\u0644 ${model} \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A.` });
-      return;
-    }
-    gapGptApiKey = getGapGptApiKey();
-    if (!gapGptApiKey) {
-      res.status(503).json({ error: "\u06A9\u0644\u06CC\u062F API \u062F\u0631\u06AF\u0627\u0647 GapGPT \u062F\u0631 \u067E\u0646\u0644 \u0645\u062F\u06CC\u0631\u06CC\u062A \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
-      return;
-    }
-    const configuredUrl = provider.baseUrl.replace(/\/+$/, "");
-    if (configuredUrl !== GAPGPT_BASE_URL && configuredUrl !== `${GAPGPT_BASE_URL}/chat/completions`) {
-      res.status(503).json({ error: "\u0646\u0634\u0627\u0646\u06CC \u062F\u0631\u06AF\u0627\u0647 GapGPT \u0628\u0627\u06CC\u062F https://api.gapgpt.ir/v1 \u0628\u0627\u0634\u062F." });
-      return;
-    }
-  } else {
-    try {
-      ai = getGeminiClient();
-    } catch {
-      res.status(503).json({
-        error: "\u06A9\u0644\u06CC\u062F \u062F\u0633\u062A\u0631\u0633\u06CC \u0633\u0631\u0648\u06CC\u0633 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A. \u0644\u0637\u0641\u0627\u064B \u0622\u0646 \u0631\u0627 \u062F\u0631 \u0628\u062E\u0634 Settings > Secrets \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F."
-      });
-      return;
-    }
+  const provider = adminCfg.providers.find((entry) => entry.id === "gapgpt");
+  if (!provider?.enabled) {
+    res.status(503).json({ error: `\u062F\u0631\u06AF\u0627\u0647 GapGPT \u0628\u0631\u0627\u06CC \u0645\u062F\u0644 ${model} \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A.` });
+    return;
+  }
+  const gapGptApiKey = getGapGptApiKey();
+  if (!gapGptApiKey) {
+    res.status(503).json({ error: "\u06A9\u0644\u06CC\u062F API \u062F\u0631\u06AF\u0627\u0647 GapGPT \u062F\u0631 \u067E\u0646\u0644 \u0645\u062F\u06CC\u0631\u06CC\u062A \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+    return;
+  }
+  const configuredUrl = provider.baseUrl.replace(/\/+$/, "");
+  if (configuredUrl !== GAPGPT_BASE_URL && configuredUrl !== `${GAPGPT_BASE_URL}/chat/completions`) {
+    res.status(503).json({ error: "\u0646\u0634\u0627\u0646\u06CC \u062F\u0631\u06AF\u0627\u0647 GapGPT \u0628\u0627\u06CC\u062F https://api.gapgpt.ir/v1 \u0628\u0627\u0634\u062F." });
+    return;
   }
   const inputSteps = [];
   let inputCharCount = systemInstruction.length;
@@ -3819,8 +3750,8 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
         res.status(400).json({ error: "\u0645\u062F\u0644 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 \u0641\u0642\u0637 \u0645\u062A\u0646 \u0645\u06CC\u200C\u067E\u0630\u06CC\u0631\u062F. \u0645\u062A\u0646 \u067E\u06CC\u0648\u0633\u062A \u0631\u0627 \u062F\u0631 \u067E\u06CC\u0627\u0645 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
         return;
       }
-      const content = buildContentBlocks(msg, gapGptModel ? GAPGPT_IMAGE_MIMES : ALLOWED_IMAGE_MIMES);
-      if (gapGptModel && content.some((block) => block.type === "document")) {
+      const content = buildContentBlocks(msg, GAPGPT_IMAGE_MIMES);
+      if (content.some((block) => block.type === "document")) {
         res.status(400).json({ error: "\u0645\u062F\u0644 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 \u0641\u0627\u06CC\u0644 PDF \u0646\u0645\u06CC\u200C\u067E\u0630\u06CC\u0631\u062F. \u0645\u062A\u0646 \u0641\u0627\u06CC\u0644 \u0631\u0627 \u062F\u0631 \u067E\u06CC\u0627\u0645 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
         return;
       }
@@ -3900,28 +3831,9 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
     sendEvent({ type: "delta", text: delta });
   };
   try {
-    if (ai) {
-      const stream = await ai.interactions.create({
-        model,
-        input: inputSteps,
-        system_instruction: systemInstruction || void 0,
-        generation_config: {
-          thinking_level: thinkingLevel
-        },
-        stream: true,
-        store: false
-      });
-      for await (const event of stream) {
-        if (closed) break;
-        if (event.event_type === "step.delta" && event.delta.type === "text" && event.delta.text) {
-          emitDelta(event.delta.text);
-        }
-      }
-    } else {
-      for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, inputSteps, upstreamAbort.signal)) {
-        if (closed) break;
-        emitDelta(delta);
-      }
+    for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, inputSteps, upstreamAbort.signal)) {
+      if (closed) break;
+      emitDelta(delta);
     }
     if (!closed) {
       const outputTokens = approxTokens(outputText);

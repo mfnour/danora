@@ -71,14 +71,6 @@ const isProd = process.env.NODE_ENV === 'production';
 // Strict JSON body limit to handle reasonable base64 attachments safely
 app.use(express.json({ limit: '25mb' }));
 
-const ALLOWED_MODELS = new Set([
-  'gemini-3.5-flash-lite',
-  'gemini-helium',
-  'gemini-4-hydrogen',
-]);
-
-const ALLOWED_THINKING_LEVELS = new Set(['minimal', 'low', 'medium', 'high']);
-
 const ALLOWED_IMAGE_MIMES = new Set([
   'image/png',
   'image/jpeg',
@@ -151,49 +143,15 @@ let cachedPricingData: { data: unknown[]; timestamp: number } | null = null;
 const PRICING_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
 
 app.get('/api/models/pricing', async (_req: Request, res: Response) => {
-  const now = Date.now();
-  if (cachedPricingData && now - cachedPricingData.timestamp < PRICING_CACHE_TTL) {
-    res.json({ data: cachedPricingData.data, cached: true });
-    return;
-  }
-
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
-    const apiRes = await fetch('https://gapgpt.ir/api/v1/pricing', {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        'Accept': 'application/json',
-      },
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-
-    if (apiRes.ok) {
-      const json = (await apiRes.json()) as unknown;
-      const modelsList = Array.isArray(json)
-        ? json
-        : (json && typeof json === 'object' && 'data' in json && Array.isArray((json as { data: unknown[] }).data)
-            ? (json as { data: unknown[] }).data
-            : json && typeof json === 'object' && 'models' in json && Array.isArray((json as { models: unknown[] }).models)
-              ? (json as { models: unknown[] }).models
-              : []);
-      if (Array.isArray(modelsList) && modelsList.length > 0) {
-        cachedPricingData = { data: modelsList, timestamp: now };
-        res.json({ data: modelsList });
-        return;
-      }
-    }
-  } catch (err) {
-    console.error('Failed to fetch GapGPT pricing:', err);
-  }
-
-  if (cachedPricingData) {
-    res.json({ data: cachedPricingData.data, stale: true });
-    return;
-  }
-
   const fallbackData = [
+    {
+      model_name: 'claude-sonnet-5-6',
+      model_type: 'multimodal',
+      pricing_type: 'standard',
+      input_token_price: 2.0,
+      output_token_price: 10.0,
+      provider: 'Anthropic',
+    },
     {
       model_name: 'claude-haiku-5-5',
       model_type: 'text',
@@ -243,66 +201,60 @@ app.get('/api/models/pricing', async (_req: Request, res: Response) => {
       provider: 'GapGPT',
     },
     {
-      model_name: 'gemini-3.5-flash-lite',
-      model_type: 'text',
+      model_name: 'gpt-6-luna',
+      model_type: 'multimodal',
       pricing_type: 'standard',
       input_token_price: 0.1,
-      output_token_price: 0.4,
-      provider: 'Google',
-      uptime: { ratio: 1.0 },
-      ttft: { p50: 0.32 },
-    },
-    {
-      model_name: 'gemini-helium',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 0.5,
-      output_token_price: 1.5,
-      provider: 'Google',
-      uptime: { ratio: 0.99 },
-      ttft: { p50: 0.45 },
-    },
-    {
-      model_name: 'gemini-4-hydrogen',
-      model_type: 'multimodal',
-      pricing_type: 'premium',
-      input_token_price: 1.2,
-      output_token_price: 4.0,
-      provider: 'Google',
-      uptime: { ratio: 1.0 },
-      ttft: { p50: 0.58 },
-    },
-    {
-      model_name: 'claude-3-5-sonnet',
-      model_type: 'text',
-      pricing_type: 'premium',
-      input_token_price: 3.0,
-      output_token_price: 15.0,
-      provider: 'Anthropic',
-      uptime: { ratio: 0.995 },
-      ttft: { p50: 0.65 },
-    },
-    {
-      model_name: 'gpt-4o',
-      model_type: 'multimodal',
-      pricing_type: 'premium',
-      input_token_price: 2.5,
-      output_token_price: 10.0,
+      output_token_price: 0.5,
       provider: 'OpenAI',
-      uptime: { ratio: 1.0 },
-      ttft: { p50: 0.40 },
-    },
-    {
-      model_name: 'deepseek-chat',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 0.14,
-      output_token_price: 0.28,
-      provider: 'DeepSeek',
-      uptime: { ratio: 0.985 },
-      ttft: { p50: 0.35 },
     },
   ];
+
+  const now = Date.now();
+  if (cachedPricingData && now - cachedPricingData.timestamp < PRICING_CACHE_TTL) {
+    res.json({ data: cachedPricingData.data, cached: true });
+    return;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    const apiRes = await fetch('https://gapgpt.ir/api/v1/pricing', {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        'Accept': 'application/json',
+      },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    if (apiRes.ok) {
+      const json = (await apiRes.json()) as unknown;
+      const modelsList = Array.isArray(json)
+        ? json
+        : (json && typeof json === 'object' && 'data' in json && Array.isArray((json as { data: unknown[] }).data)
+            ? (json as { data: unknown[] }).data
+            : json && typeof json === 'object' && 'models' in json && Array.isArray((json as { models: unknown[] }).models)
+              ? (json as { models: unknown[] }).models
+              : []);
+      if (Array.isArray(modelsList) && modelsList.length > 0) {
+        const data = fallbackData.map((fallback) => {
+          const live = modelsList.find((entry) => entry?.model_name === fallback.model_name);
+          return live ? { ...fallback, ...live } : fallback;
+        });
+        cachedPricingData = { data, timestamp: now };
+        res.json({ data });
+        return;
+      }
+    }
+  } catch (err) {
+    console.error('Failed to fetch GapGPT pricing:', err);
+  }
+
+  if (cachedPricingData) {
+    res.json({ data: cachedPricingData.data, stale: true });
+    return;
+  }
 
   res.json({ data: fallbackData, fallback: true });
 });
@@ -1089,6 +1041,7 @@ const GAPGPT_TEXT_ONLY_MODELS = new Set([
   HAIKU_MODEL,
 ]);
 const GAPGPT_CHAT_MODELS = new Map([
+  ['claude-sonnet-5-5', 'claude-sonnet-5-6'],
   [LUNA_MODEL, LUNA_MODEL],
   [HAIKU_MODEL, HAIKU_MODEL],
   ['gpt-6-1-terra', TERRA_MODEL],
@@ -1198,19 +1151,10 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
     return;
   }
 
-  const gapGptModel = GAPGPT_CHAT_MODELS.get(displayModelId);
-  const requestedModel = String(req.body?.model || 'gemini-helium');
-  const model = gapGptModel ??
-    (ALLOWED_MODELS.has(requestedModel) ? requestedModel : 'gemini-helium');
-
-  const rawThinking = String(req.body?.thinkingLevel || 'medium').toLowerCase();
-  let thinkingLevel = ALLOWED_THINKING_LEVELS.has(rawThinking) ? rawThinking : 'medium';
-  // Ensure compatibility per model spec
-  if (model === 'gemini-4-hydrogen' && thinkingLevel === 'minimal') {
-    thinkingLevel = 'low';
-  }
-  if (model === 'gemini-3.5-flash-lite') {
-    thinkingLevel = 'minimal';
+  const model = GAPGPT_CHAT_MODELS.get(displayModelId);
+  if (!model) {
+    res.status(400).json({ error: 'مدل انتخاب‌شده در فهرست مدل‌های فعال دانورا نیست.' });
+    return;
   }
 
   const systemInstruction = String(req.body?.systemInstruction || '').slice(0, 32000);
@@ -1223,34 +1167,20 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
     return;
   }
 
-  let gapGptApiKey = '';
-  let ai: GoogleGenAI | undefined;
-  if (gapGptModel) {
-    const provider = adminCfg.providers.find((entry) => entry.id === 'gapgpt');
-    if (!provider?.enabled) {
-      res.status(503).json({ error: `درگاه GapGPT برای مدل ${model} فعال نیست.` });
-      return;
-    }
-    gapGptApiKey = getGapGptApiKey();
-    if (!gapGptApiKey) {
-      res.status(503).json({ error: 'کلید API درگاه GapGPT در پنل مدیریت تنظیم نشده است.' });
-      return;
-    }
-    const configuredUrl = provider.baseUrl.replace(/\/+$/, '');
-    if (configuredUrl !== GAPGPT_BASE_URL && configuredUrl !== `${GAPGPT_BASE_URL}/chat/completions`) {
-      res.status(503).json({ error: 'نشانی درگاه GapGPT باید https://api.gapgpt.ir/v1 باشد.' });
-      return;
-    }
-  } else {
-    try {
-      ai = getGeminiClient();
-    } catch {
-      res.status(503).json({
-        error:
-          'کلید دسترسی سرویس هوش مصنوعی تنظیم نشده است. لطفاً آن را در بخش Settings > Secrets بررسی کنید.',
-      });
-      return;
-    }
+  const provider = adminCfg.providers.find((entry) => entry.id === 'gapgpt');
+  if (!provider?.enabled) {
+    res.status(503).json({ error: `درگاه GapGPT برای مدل ${model} فعال نیست.` });
+    return;
+  }
+  const gapGptApiKey = getGapGptApiKey();
+  if (!gapGptApiKey) {
+    res.status(503).json({ error: 'کلید API درگاه GapGPT در پنل مدیریت تنظیم نشده است.' });
+    return;
+  }
+  const configuredUrl = provider.baseUrl.replace(/\/+$/, '');
+  if (configuredUrl !== GAPGPT_BASE_URL && configuredUrl !== `${GAPGPT_BASE_URL}/chat/completions`) {
+    res.status(503).json({ error: 'نشانی درگاه GapGPT باید https://api.gapgpt.ir/v1 باشد.' });
+    return;
   }
 
   // Convert conversation history to stateless Interactions API turns
@@ -1269,8 +1199,8 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
         res.status(400).json({ error: 'مدل انتخاب‌شده فقط متن می‌پذیرد. متن پیوست را در پیام وارد کنید.' });
         return;
       }
-      const content = buildContentBlocks(msg, gapGptModel ? GAPGPT_IMAGE_MIMES : ALLOWED_IMAGE_MIMES);
-      if (gapGptModel && content.some((block) => block.type === 'document')) {
+      const content = buildContentBlocks(msg, GAPGPT_IMAGE_MIMES);
+      if (content.some((block) => block.type === 'document')) {
         res.status(400).json({ error: 'مدل انتخاب‌شده فایل PDF نمی‌پذیرد. متن فایل را در پیام وارد کنید.' });
         return;
       }
@@ -1357,29 +1287,9 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
   };
 
   try {
-    if (ai) {
-      const stream = await ai.interactions.create({
-        model,
-        input: inputSteps as never,
-        system_instruction: systemInstruction || undefined,
-        generation_config: {
-          thinking_level: thinkingLevel as 'minimal' | 'low' | 'medium' | 'high',
-        },
-        stream: true,
-        store: false,
-      });
-
-      for await (const event of stream) {
-        if (closed) break;
-        if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
-          emitDelta(event.delta.text);
-        }
-      }
-    } else {
-      for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, inputSteps, upstreamAbort.signal)) {
-        if (closed) break;
-        emitDelta(delta);
-      }
+    for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, inputSteps, upstreamAbort.signal)) {
+      if (closed) break;
+      emitDelta(delta);
     }
 
     if (!closed) {

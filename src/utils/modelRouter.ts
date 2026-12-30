@@ -6,19 +6,14 @@ export interface AutoModelSelection {
   confidence: 'high' | 'medium';
 }
 
-const MODEL_POWER_RANKS: Record<ModelTierId, 1 | 2 | 3 | 4 | 5> = {
+const MODEL_POWER_RANKS: Partial<Record<ModelTierId, 1 | 2 | 3 | 4 | 5>> = {
   'gpt-6-3-astra': 5,
-  'claude-opus-5-5': 5,
   'gpt-6-2-sol': 4,
-  'gemini-4-argon': 4,
   'claude-sonnet-5-5': 4,
   'gpt-6-1-terra': 3,
-  'deepseek-v4-pro': 3,
   'gpt-6-luna': 2,
-  'gapgpt-gemma-26b-a4b': 1,
   'claude-haiku-5-5': 2,
-  'gemini-flash': 1,
-  'gpt-flash-nano': 1,
+  'gapgpt-gemma-26b-a4b': 1,
   'deepseek-v4-1-flash': 2,
 };
 
@@ -26,7 +21,7 @@ function capSelectionToPowerRank(
   selection: AutoModelSelection,
   maxPowerRank: 1 | 2 | 3 | 4 | 5,
 ): AutoModelSelection {
-  if (MODEL_POWER_RANKS[selection.modelId] <= maxPowerRank) {
+  if ((MODEL_POWER_RANKS[selection.modelId] ?? 5) <= maxPowerRank) {
     return selection;
   }
   const fallbackModel: ModelTierId =
@@ -36,7 +31,7 @@ function capSelectionToPowerRank(
         ? 'gpt-6-1-terra'
         : maxPowerRank === 2
           ? 'gpt-6-luna'
-          : 'gemini-flash';
+          : 'gapgpt-gemma-26b-a4b';
   return {
     modelId: fallbackModel,
     reason: `${selection.reason} (تطبیق‌شده با سقف مدل اشتراک فعلی شما)`,
@@ -87,7 +82,7 @@ export function selectModelForPrompt(
     );
   }
 
-  // 3.5 — Claude-Opus-5-5: Deep specialist scholarly writing (Q1 / Nature / Science / full paper)
+  // 3.5 — GPT-6.3-Astra: Deep specialist scholarly writing (Q1 / Nature / Science / full paper)
   if (
     /\bq1\b|nature|science|lancet|nejm|jama|مقاله کامل|نگارش تخصصی|عمیق|فوق تخصصی|پایان‌نامه|پایان نامه|رساله|دکتری|مرور نظام‌مند|مرور سیستماتیک|فراتحلیل|systematic\s*review|meta[- ]?analysis|full\s*manuscript|in[- ]?depth/i.test(
       lower,
@@ -95,7 +90,7 @@ export function selectModelForPrompt(
   ) {
     return capSelectionToPowerRank(
       {
-        modelId: 'claude-opus-5-5',
+        modelId: 'gpt-6-3-astra',
         reason: 'نیاز به نگارش علمی عمیق، تخصصی یا در تراز مجلات سطح بالا',
         confidence: 'high',
       },
@@ -103,7 +98,7 @@ export function selectModelForPrompt(
     );
   }
 
-  // 3.0 — Gemini-4-Argon: Multimodal or heavy multi-file data analysis
+  // 3.0 — GPT-6.2-Sol: Multimodal or heavy multi-file data analysis
   if (
     hasImageOrPdf ||
     hasSpreadsheet ||
@@ -114,7 +109,7 @@ export function selectModelForPrompt(
   ) {
     return capSelectionToPowerRank(
       {
-        modelId: 'gemini-4-argon',
+        modelId: 'gpt-6-2-sol',
         reason: 'تحلیل داده‌های چندوجهی (تصویر، PDF، اکسل) یا فایل‌های پیوست',
         confidence: 'high',
       },
@@ -180,11 +175,11 @@ export function selectModelForPrompt(
     };
   }
 
-  // 2.0 — DeepSeek-V4-Pro: Heavy/long input text with controlled cost
+  // 2.0 — DeepSeek-V4.1-Flash: Heavy/long input text with controlled cost
   if (totalSize >= 1200) {
     return capSelectionToPowerRank(
       {
-        modelId: 'deepseek-v4-pro',
+        modelId: 'deepseek-v4-1-flash',
         reason: 'پردازش متن حجیم یا طولانی با هزینه کنترل‌شده',
         confidence: 'medium',
       },
@@ -208,10 +203,10 @@ export function selectModelForPrompt(
     );
   }
 
-  // 0.5 — Gemini-Flash: Short, quick, simple utility requests
+  // 0.5 — GapGPT Gemma: Short, quick, simple utility requests
   if (text.length <= 100) {
     return {
-      modelId: 'gemini-flash',
+      modelId: 'gapgpt-gemma-26b-a4b',
       reason: 'درخواست کوتاه و سریع با نیاز پردازشی پایه',
       confidence: 'medium',
     };

@@ -121,7 +121,7 @@ export function getBestAllowedModelId(
   const candidates = AI_MODELS.filter(
     (m) => !disabledSet.has(m.id) && m.powerRank <= effectiveMax,
   ).sort((a, b) => b.powerRank - a.powerRank || b.levelScore - a.levelScore);
-  return candidates[0]?.id || 'gemini-flash';
+  return candidates[0]?.id || 'gapgpt-gemma-26b-a4b';
 }
 
 export function describeAllowedModelsSummary(allowedPowerRank: 1 | 2 | 3 | 4 | 5): string {
