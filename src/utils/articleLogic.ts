@@ -197,6 +197,7 @@ export function computeUsageStats(
   const byModel: UsageSummary['byModel'] = {
     'gpt-6-3-astra': { tokens: 0, messages: 0, quotaUnits: 0 },
     'claude-opus-5-5': { tokens: 0, messages: 0, quotaUnits: 0 },
+    'claude-fable-5-2': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gpt-6-2-sol': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gemini-4-argon': { tokens: 0, messages: 0, quotaUnits: 0 },
     'claude-sonnet-5-5': { tokens: 0, messages: 0, quotaUnits: 0 },

@@ -839,6 +839,7 @@ var ADMIN_VAULT_KEY_FILE = path2.resolve(DATA_DIR2, ".admin-vault.key");
 var KNOWN_MODEL_IDS = [
   "gpt-6-3-astra",
   "claude-opus-5-5",
+  "claude-fable-5-2",
   "gpt-6-2-sol",
   "claude-sonnet-5-5",
   "gpt-6-1-terra",
@@ -860,6 +861,7 @@ var MODEL_POWER_RANK_SERVER = {
   "gemini-4-argon": 4,
   "gpt-6-2-sol": 4,
   "claude-opus-5-5": 5,
+  "claude-fable-5-2": 5,
   "gpt-6-3-astra": 5
 };
 function getModelPowerRankServer(modelId) {
@@ -2835,6 +2837,20 @@ function handlePutWorkspace(req, res) {
 var DEFAULT_MODEL_ID = "claude-sonnet-5-5";
 var AI_MODELS = [
   {
+    id: "claude-fable-5-2",
+    apiModel: "claude-fable-5-2",
+    name: "Claude Fable 5.2",
+    coreUseCase: "\u062A\u062D\u0644\u06CC\u0644 \u0648 \u0646\u06AF\u0627\u0631\u0634 \u0645\u062A\u0646",
+    intelligenceLevel: "\u062A\u062D\u0644\u06CC\u0644 \u0641\u0648\u0642 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F4.\u06F0",
+    levelScore: 4,
+    powerTier: "\u0639\u0627\u0644\u06CC",
+    powerRank: 5,
+    tierLabel: "\u062A\u062D\u0644\u06CC\u0644 \u0641\u0648\u0642 \u067E\u06CC\u0634\u0631\u0641\u062A\u0647 \u06F4.\u06F0 \xB7 \u0639\u0627\u0644\u06CC",
+    description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC Claude Fable \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
+    thinkingLevel: "high",
+    quotaMultiplier: 4
+  },
+  {
     id: "claude-opus-5-5",
     apiModel: "claude-opus-5-6",
     name: "Claude Opus 5.6",
@@ -3008,6 +3024,14 @@ var cachedPricingData = null;
 var PRICING_CACHE_TTL = 24 * 60 * 60 * 1e3;
 app.get("/api/models/pricing", async (_req, res) => {
   const fallbackData = [
+    {
+      model_name: "claude-fable-5-2",
+      model_type: "text",
+      pricing_type: "standard",
+      input_token_price: 8,
+      output_token_price: 40,
+      provider: "Anthropic"
+    },
     {
       model_name: "claude-opus-5-6",
       model_type: "multimodal",
@@ -3754,7 +3778,8 @@ var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([
   GEMMA_MODEL,
   DEEPSEEK_FLASH_MODEL,
   ASTRA_MODEL,
-  HAIKU_MODEL
+  HAIKU_MODEL,
+  "claude-fable-5-2"
 ]);
 var GAPGPT_CHAT_MODELS = new Map(AI_MODELS.map(({ id, apiModel }) => [id, apiModel]));
 var GAPGPT_IMAGE_MIMES = /* @__PURE__ */ new Set([...ALLOWED_IMAGE_MIMES, "image/webp", "image/gif"]);

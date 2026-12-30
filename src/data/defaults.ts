@@ -24,6 +24,20 @@ export const DEFAULT_ADMIN_REQUEST_LIMIT = 100;
 
 export const AI_MODELS: AIModelConfig[] = [
   {
+    id: 'claude-fable-5-2',
+    apiModel: 'claude-fable-5-2',
+    name: 'Claude Fable 5.2',
+    coreUseCase: 'تحلیل و نگارش متن',
+    intelligenceLevel: 'تحلیل فوق پیشرفته ۴.۰',
+    levelScore: 4.0,
+    powerTier: 'عالی',
+    powerRank: 5,
+    tierLabel: 'تحلیل فوق پیشرفته ۴.۰ · عالی',
+    description: 'مدل متنی Claude Fable در درگاه GapGPT',
+    thinkingLevel: 'high',
+    quotaMultiplier: 4.0,
+  },
+  {
     id: 'claude-opus-5-5',
     apiModel: 'claude-opus-5-6',
     name: 'Claude Opus 5.6',

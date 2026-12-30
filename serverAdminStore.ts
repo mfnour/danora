@@ -27,6 +27,7 @@ const ADMIN_VAULT_KEY_FILE = path.resolve(DATA_DIR, '.admin-vault.key');
 const KNOWN_MODEL_IDS: ModelTierId[] = [
   'gpt-6-3-astra',
   'claude-opus-5-5',
+  'claude-fable-5-2',
   'gpt-6-2-sol',
   'claude-sonnet-5-5',
   'gpt-6-1-terra',
@@ -49,6 +50,7 @@ const MODEL_POWER_RANK_SERVER: Record<string, 1 | 2 | 3 | 4 | 5> = {
   'gemini-4-argon': 4,
   'gpt-6-2-sol': 4,
   'claude-opus-5-5': 5,
+  'claude-fable-5-2': 5,
   'gpt-6-3-astra': 5,
 };
 
