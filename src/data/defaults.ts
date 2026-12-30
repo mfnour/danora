@@ -123,7 +123,7 @@ export const AI_MODELS: AIModelConfig[] = [
   },
   {
     id: 'gpt-6-luna',
-    apiModel: 'gemini-3.5-flash-lite',
+    apiModel: 'gpt-6-luna',
     name: 'GPT-6-Luna',
     coreUseCase: 'اصلاح گرامری و ویراستاری سریع',
     intelligenceLevel: 'ویرایش استاندارد ۱.۵',
@@ -190,6 +190,20 @@ export const AI_MODELS: AIModelConfig[] = [
     description: 'پردازش سریع با دسترسی بهینه و هزینه اقتصادی',
     thinkingLevel: 'low',
     quotaMultiplier: 1.0,
+  },
+  {
+    id: 'gapgpt-gemma-26b-a4b',
+    apiModel: 'gapgpt-gemma-26b-a4b',
+    name: 'GapGPT Gemma 26B A4B',
+    coreUseCase: 'پرسش و پاسخ، خلاصه‌سازی و بازنویسی متن',
+    intelligenceLevel: 'پردازش پایه ۰.۵',
+    levelScore: 0.5,
+    powerTier: 'کم',
+    powerRank: 1,
+    tierLabel: 'پردازش پایه ۰.۵ · کم',
+    description: 'مدل متنی اقتصادی در درگاه GapGPT',
+    thinkingLevel: 'minimal',
+    quotaMultiplier: 0.5,
   },
 ];
 

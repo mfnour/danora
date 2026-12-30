@@ -1510,7 +1510,7 @@ export function LoginView({
                   </span>
                   <h3 className="text-[13.5px] font-bold text-white">زیرساخت امن و هوشمند</h3>
                   <p className="mt-1 text-[12px] leading-[1.6] text-[#DFD7F5]/88">
-                    دسترسی به ۱۲ مدل تخصصی همراه با کنترل سهمیه روزانه و نگهداری امن داده‌ها.
+                    دسترسی به مدل‌های تخصصی همراه با کنترل سهمیه روزانه و نگهداری امن داده‌ها.
                   </p>
                 </div>
               </div>

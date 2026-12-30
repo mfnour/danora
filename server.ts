@@ -2,6 +2,8 @@ import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
 import path from 'path';
 import fs from 'fs';
+import { createInterface } from 'node:readline';
+import { Readable } from 'node:stream';
 import { GoogleGenAI } from '@google/genai';
 import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
@@ -41,7 +43,9 @@ import {
   buildPurchasesCsv,
   deletePlanById,
   deleteUserAlertRule,
+  GAPGPT_BASE_URL,
   getActiveAlertsForUser,
+  getGapGptApiKey,
   getEffectiveModelMultiplier,
   getModelPowerRankServer,
   getPaymentGatewaysPublic,
@@ -190,6 +194,14 @@ app.get('/api/models/pricing', async (_req: Request, res: Response) => {
   }
 
   const fallbackData = [
+    {
+      model_name: 'gapgpt-gemma-26b-a4b',
+      model_type: 'text',
+      pricing_type: 'standard',
+      input_token_price: 0.08,
+      output_token_price: 0.32,
+      provider: 'GapGPT',
+    },
     {
       model_name: 'gemini-3.5-flash-lite',
       model_type: 'text',
@@ -983,7 +995,7 @@ interface IncomingMessage {
   attachments?: IncomingAttachment[];
 }
 
-function buildContentBlocks(msg: IncomingMessage): Array<Record<string, unknown>> {
+function buildContentBlocks(msg: IncomingMessage, imageMimes = ALLOWED_IMAGE_MIMES): Array<Record<string, unknown>> {
   const blocks: Array<Record<string, unknown>> = [];
   const textParts: string[] = [];
 
@@ -992,7 +1004,7 @@ function buildContentBlocks(msg: IncomingMessage): Array<Record<string, unknown>
       const safeName = sanitizeFileName(att.name);
       const mime = String(att.mimeType || '').toLowerCase();
 
-      if (att.kind === 'image' && att.data && ALLOWED_IMAGE_MIMES.has(mime)) {
+      if (att.kind === 'image' && att.data && imageMimes.has(mime)) {
         blocks.push({
           type: 'image',
           mime_type: mime,
@@ -1024,7 +1036,80 @@ function buildContentBlocks(msg: IncomingMessage): Array<Record<string, unknown>
   return blocks;
 }
 
-// SSE streaming article chat endpoint using Gemini Interactions API
+const LUNA_MODEL = 'gpt-6-luna';
+const GEMMA_MODEL = 'gapgpt-gemma-26b-a4b';
+const GAPGPT_CHAT_MODELS = new Set([LUNA_MODEL, GEMMA_MODEL]);
+const LUNA_IMAGE_MIMES = new Set([...ALLOWED_IMAGE_MIMES, 'image/webp', 'image/gif']);
+
+async function* streamGapGptChat(
+  apiKey: string,
+  model: string,
+  systemInstruction: string,
+  inputSteps: Array<Record<string, unknown>>,
+  signal: AbortSignal,
+): AsyncGenerator<string> {
+  const messages = inputSteps.map((step) => {
+    const blocks = step.content as Array<Record<string, unknown>>;
+    return {
+      role: step.type === 'user_input' ? 'user' : 'assistant',
+      content: blocks.length === 1 && blocks[0].type === 'text'
+        ? blocks[0].text
+        : blocks.map((block) =>
+            block.type === 'image'
+              ? { type: 'image_url', image_url: { url: `data:${block.mime_type};base64,${block.data}` } }
+              : { type: 'text', text: block.text },
+          ),
+    };
+  });
+
+  const response = await fetch(`${GAPGPT_BASE_URL}/chat/completions`, {
+    method: 'POST',
+    redirect: 'error',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model,
+      messages: systemInstruction
+        ? [{ role: 'system', content: systemInstruction }, ...messages]
+        : messages,
+      stream: true,
+    }),
+    signal,
+  });
+
+  if (!response.ok || !response.body) {
+    await response.body?.cancel();
+    throw new Error(`درخواست به GapGPT ناموفق بود (${response.status}).`);
+  }
+
+  const body = Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]);
+  const lines = createInterface({ input: body, crlfDelay: Infinity });
+  try {
+    let completed = false;
+    for await (const line of lines) {
+      if (!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if (data === '[DONE]') return;
+      if (!data) continue;
+      const event = JSON.parse(data) as {
+        error?: unknown;
+        choices?: Array<{ delta?: { content?: string }; finish_reason?: string | null }>;
+      };
+      if (event.error) throw new Error('GapGPT هنگام تولید پاسخ خطا داد.');
+      const choice = event.choices?.[0];
+      if (choice?.delta?.content) yield choice.delta.content;
+      if (choice?.finish_reason) completed = true;
+    }
+    if (!completed) throw new Error('پاسخ جریانی GapGPT پیش از تکمیل قطع شد.');
+  } finally {
+    lines.close();
+    body.destroy();
+  }
+}
+
+// SSE streaming article chat endpoint
 app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   const adminCfg = readAdminConfig();
   if (adminCfg.platform.maintenanceMode && req.authUser?.role !== 'admin') {
@@ -1055,8 +1140,11 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
     return;
   }
 
+  const useGapGpt = GAPGPT_CHAT_MODELS.has(displayModelId);
   const requestedModel = String(req.body?.model || 'gemini-helium');
-  const model = ALLOWED_MODELS.has(requestedModel) ? requestedModel : 'gemini-helium';
+  const model = useGapGpt
+    ? displayModelId
+    : ALLOWED_MODELS.has(requestedModel) ? requestedModel : 'gemini-helium';
 
   const rawThinking = String(req.body?.thinkingLevel || 'medium').toLowerCase();
   let thinkingLevel = ALLOWED_THINKING_LEVELS.has(rawThinking) ? rawThinking : 'medium';
@@ -1078,15 +1166,34 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
     return;
   }
 
-  let ai: GoogleGenAI;
-  try {
-    ai = getGeminiClient();
-  } catch {
-    res.status(503).json({
-      error:
-        'کلید دسترسی سرویس هوش مصنوعی تنظیم نشده است. لطفاً آن را در بخش Settings > Secrets بررسی کنید.',
-    });
-    return;
+  let gapGptApiKey = '';
+  let ai: GoogleGenAI | undefined;
+  if (useGapGpt) {
+    const provider = adminCfg.providers.find((entry) => entry.id === 'gapgpt');
+    if (!provider?.enabled) {
+      res.status(503).json({ error: `درگاه GapGPT برای مدل ${model} فعال نیست.` });
+      return;
+    }
+    gapGptApiKey = getGapGptApiKey();
+    if (!gapGptApiKey) {
+      res.status(503).json({ error: 'کلید API درگاه GapGPT در پنل مدیریت تنظیم نشده است.' });
+      return;
+    }
+    const configuredUrl = provider.baseUrl.replace(/\/+$/, '');
+    if (configuredUrl !== GAPGPT_BASE_URL && configuredUrl !== `${GAPGPT_BASE_URL}/chat/completions`) {
+      res.status(503).json({ error: 'نشانی درگاه GapGPT باید https://api.gapgpt.ir/v1 باشد.' });
+      return;
+    }
+  } else {
+    try {
+      ai = getGeminiClient();
+    } catch {
+      res.status(503).json({
+        error:
+          'کلید دسترسی سرویس هوش مصنوعی تنظیم نشده است. لطفاً آن را در بخش Settings > Secrets بررسی کنید.',
+      });
+      return;
+    }
   }
 
   // Convert conversation history to stateless Interactions API turns
@@ -1095,7 +1202,21 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
 
   for (const msg of messages) {
     if (msg.role === 'user') {
-      const content = buildContentBlocks(msg);
+      if (
+        model === GEMMA_MODEL &&
+        Array.isArray(msg.attachments) &&
+        msg.attachments.some((attachment) => attachment.data && (
+          attachment.kind === 'image' || attachment.kind === 'pdf'
+        ))
+      ) {
+        res.status(400).json({ error: 'مدل GapGPT Gemma فقط متن می‌پذیرد. متن پیوست را در پیام وارد کنید.' });
+        return;
+      }
+      const content = buildContentBlocks(msg, model === LUNA_MODEL ? LUNA_IMAGE_MIMES : ALLOWED_IMAGE_MIMES);
+      if (model === LUNA_MODEL && content.some((block) => block.type === 'document')) {
+        res.status(400).json({ error: 'مدل GPT-6 Luna متن و تصویر می‌پذیرد. متن فایل PDF را در پیام وارد کنید.' });
+        return;
+      }
       if (content.length > 0) {
         inputSteps.push({ type: 'user_input', content });
         for (const blk of content) {
@@ -1165,28 +1286,42 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
     );
   };
 
-  req.on('close', () => {
+  const upstreamAbort = new AbortController();
+  res.on('close', () => {
+    if (res.writableEnded) return;
     closed = true;
+    upstreamAbort.abort();
     finishUsage('aborted');
   });
 
-  try {
-    const stream = await ai.interactions.create({
-      model,
-      input: inputSteps as never,
-      system_instruction: systemInstruction || undefined,
-      generation_config: {
-        thinking_level: thinkingLevel as 'minimal' | 'low' | 'medium' | 'high',
-      },
-      stream: true,
-      store: false,
-    });
+  const emitDelta = (delta: string) => {
+    outputText += delta;
+    sendEvent({ type: 'delta', text: delta });
+  };
 
-    for await (const event of stream) {
-      if (closed) break;
-      if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
-        outputText += event.delta.text;
-        sendEvent({ type: 'delta', text: event.delta.text });
+  try {
+    if (ai) {
+      const stream = await ai.interactions.create({
+        model,
+        input: inputSteps as never,
+        system_instruction: systemInstruction || undefined,
+        generation_config: {
+          thinking_level: thinkingLevel as 'minimal' | 'low' | 'medium' | 'high',
+        },
+        stream: true,
+        store: false,
+      });
+
+      for await (const event of stream) {
+        if (closed) break;
+        if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
+          emitDelta(event.delta.text);
+        }
+      }
+    } else {
+      for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, inputSteps, upstreamAbort.signal)) {
+        if (closed) break;
+        emitDelta(delta);
       }
     }
 
@@ -1207,7 +1342,7 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
     let userMsg = rawMsg;
     if (/429|RESOURCE_EXHAUSTED/i.test(rawMsg)) {
       userMsg = 'سهمیه مصرفی مدل موقتاً تکمیل شده است (429). لطفاً مدل سبک‌تر را امتحان کنید یا سهمیه کلید را بررسی نمایید.';
-    } else if (/403|PERMISSION_DENIED|API_KEY_INVALID/i.test(rawMsg)) {
+    } else if (/401|403|PERMISSION_DENIED|API_KEY_INVALID/i.test(rawMsg)) {
       userMsg = 'دسترسی کلید API رد شد. لطفاً وضعیت کلید را در بخش Settings > Secrets بررسی کنید.';
     } else if (/404|NOT_FOUND/i.test(rawMsg)) {
       userMsg = `مدل انتخاب‌شده (${model}) در دسترس نیست. لطفاً مدل دیگری را انتخاب کنید.`;

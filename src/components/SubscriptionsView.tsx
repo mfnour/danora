@@ -433,7 +433,7 @@ export function SubscriptionsView({
                     <div className="flex items-center justify-between gap-2">
                       <dt className="text-[#78708D] dark:text-[#9D95B4]">مدل‌های مجاز</dt>
                       <dd className="font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">
-                        {formatPersianNumber(unlockedCount)} از ۱۲ مدل (سطح {formatPersianNumber(plan.allowedPowerRank)})
+                        {formatPersianNumber(unlockedCount)} از {formatPersianNumber(AI_MODELS.length)} مدل (سطح {formatPersianNumber(plan.allowedPowerRank)})
                       </dd>
                     </div>
                     {(plan.maxLibraries || plan.maxActiveSkills) && (

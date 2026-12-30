@@ -203,6 +203,7 @@ export function computeUsageStats(
     'gpt-6-1-terra': { tokens: 0, messages: 0, quotaUnits: 0 },
     'deepseek-v4-pro': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gpt-6-luna': { tokens: 0, messages: 0, quotaUnits: 0 },
+    'gapgpt-gemma-26b-a4b': { tokens: 0, messages: 0, quotaUnits: 0 },
     'claude-haiku-5-5': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gemini-flash': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gpt-flash-nano': { tokens: 0, messages: 0, quotaUnits: 0 },

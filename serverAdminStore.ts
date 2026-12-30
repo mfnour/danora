@@ -17,6 +17,8 @@ import type {
   UserSubscriptionRecord,
 } from './src/types.ts';
 
+export const GAPGPT_BASE_URL = 'https://api.gapgpt.ir/v1';
+
 const DATA_DIR = path.resolve(process.cwd(), '.data');
 const ADMIN_CONFIG_FILE = path.resolve(DATA_DIR, 'admin-config.json');
 const ADMIN_SECRETS_FILE = path.resolve(DATA_DIR, 'admin-secrets.json');
@@ -31,6 +33,7 @@ const KNOWN_MODEL_IDS: ModelTierId[] = [
   'gpt-6-1-terra',
   'deepseek-v4-pro',
   'gpt-6-luna',
+  'gapgpt-gemma-26b-a4b',
   'claude-haiku-5-5',
   'gemini-flash',
   'gpt-flash-nano',
@@ -43,6 +46,7 @@ const MODEL_POWER_RANK_SERVER: Record<string, 1 | 2 | 3 | 4 | 5> = {
   'deepseek-v4-1-flash': 2,
   'claude-haiku-5-5': 2,
   'gpt-6-luna': 2,
+  'gapgpt-gemma-26b-a4b': 1,
   'deepseek-v4-pro': 3,
   'gpt-6-1-terra': 3,
   'claude-sonnet-5-5': 4,
@@ -423,7 +427,7 @@ function defaultProviders(): StoredProviderMeta[] {
       id: 'gapgpt',
       name: 'GapGPT Gateway',
       label: 'درگاه یکپارچه مدل‌های هوش مصنوعی',
-      baseUrl: 'https://api.gapgpt.app/v1',
+      baseUrl: GAPGPT_BASE_URL,
       enabled: true,
       isDefault: true,
       priority: 1,
@@ -568,6 +572,9 @@ export function readAdminConfig(): AdminConfigStore {
           {
             ...defGapgpt,
             ...existingGapgpt,
+            baseUrl: existingGapgpt.baseUrl?.replace(/\/+$/, '') === 'https://api.gapgpt.app/v1'
+              ? GAPGPT_BASE_URL
+              : existingGapgpt.baseUrl || GAPGPT_BASE_URL,
             id: 'gapgpt',
             isDefault: true,
             priority: 1,
@@ -644,6 +651,15 @@ function getEnvGatewaySecrets(id: GatewayId): { merchant: string; webhook: strin
   }
 }
 
+function readProviderVaultKey(secrets: EncryptedSecretsStore, id: ProviderId): string | null {
+  const encrypted = secrets.providers[id];
+  return encrypted ? decryptSecret(encrypted) : null;
+}
+
+export function getGapGptApiKey(): string {
+  return readProviderVaultKey(readSecretsStore(), 'gapgpt') || getEnvProviderKey('gapgpt');
+}
+
 export function getChatProvidersPublic(): ChatApiProviderConfig[] {
   const cfg = readAdminConfig();
   const secrets = readSecretsStore();
@@ -651,8 +667,7 @@ export function getChatProvidersPublic(): ChatApiProviderConfig[] {
     .slice()
     .sort((a, b) => a.priority - b.priority)
     .map((p) => {
-      const vaultEnc = secrets.providers[p.id];
-      const vaultPlain = vaultEnc ? decryptSecret(vaultEnc) : null;
+      const vaultPlain = readProviderVaultKey(secrets, p.id);
       const envPlain = getEnvProviderKey(p.id);
       const effectivePlain = vaultPlain || envPlain || '';
       const secretSource: 'vault' | 'env' | 'none' = vaultPlain

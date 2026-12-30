@@ -658,7 +658,7 @@ export function AdminInfraSection({
         <div className="rounded-2xl border border-[#E5E0F0] bg-white p-4 dark:border-[#2C273F] dark:bg-[#171422]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-[14.5px] font-bold">کنترل دسترسی و ضریب مصرف ۱۲ مدل پلتفرم اصلی</h3>
+              <h3 className="text-[14.5px] font-bold">کنترل دسترسی و ضریب مصرف {formatPersianNumber(AI_MODELS.length)} مدل پلتفرم اصلی</h3>
               <p className="text-[12px] text-[#736B88] dark:text-[#9D95B4]">
                 مدل‌های غیرفعال‌شده در انتخاب‌گر گفت‌وگوی کاربران پنهان یا مسدود می‌شوند و ضرایب در سهمیه سرور اعمال می‌گردند.
               </p>

@@ -15,6 +15,7 @@ const MODEL_POWER_RANKS: Record<ModelTierId, 1 | 2 | 3 | 4 | 5> = {
   'gpt-6-1-terra': 3,
   'deepseek-v4-pro': 3,
   'gpt-6-luna': 2,
+  'gapgpt-gemma-26b-a4b': 1,
   'claude-haiku-5-5': 2,
   'gemini-flash': 1,
   'gpt-flash-nano': 1,

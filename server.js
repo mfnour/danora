@@ -3,6 +3,8 @@ import "dotenv/config";
 import express from "express";
 import path5 from "path";
 import fs5 from "fs";
+import { createInterface } from "node:readline";
+import { Readable } from "node:stream";
 import { GoogleGenAI } from "@google/genai";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
@@ -830,6 +832,7 @@ import crypto3 from "crypto";
 import crypto2 from "crypto";
 import fs2 from "fs";
 import path2 from "path";
+var GAPGPT_BASE_URL = "https://api.gapgpt.ir/v1";
 var DATA_DIR2 = path2.resolve(process.cwd(), ".data");
 var ADMIN_CONFIG_FILE = path2.resolve(DATA_DIR2, "admin-config.json");
 var ADMIN_SECRETS_FILE = path2.resolve(DATA_DIR2, "admin-secrets.json");
@@ -843,6 +846,7 @@ var KNOWN_MODEL_IDS = [
   "gpt-6-1-terra",
   "deepseek-v4-pro",
   "gpt-6-luna",
+  "gapgpt-gemma-26b-a4b",
   "claude-haiku-5-5",
   "gemini-flash",
   "gpt-flash-nano",
@@ -854,6 +858,7 @@ var MODEL_POWER_RANK_SERVER = {
   "deepseek-v4-1-flash": 2,
   "claude-haiku-5-5": 2,
   "gpt-6-luna": 2,
+  "gapgpt-gemma-26b-a4b": 1,
   "deepseek-v4-pro": 3,
   "gpt-6-1-terra": 3,
   "claude-sonnet-5-5": 4,
@@ -974,7 +979,7 @@ function validateHttpsProviderUrl(rawUrl) {
 function defaultPlatformSettings() {
   return {
     maintenanceMode: false,
-    maintenanceMessage: "\u067E\u0644\u062A\u0641\u0631\u0645 \u0686\u062A \u0622\u0631\u062A\u06CC\u06A9\u0644 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062D\u0627\u0644 \u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0632\u06CC\u0631\u0633\u0627\u062E\u062A \u0627\u0633\u062A. \u0644\u0637\u0641\u0627\u064B \u062F\u0642\u0627\u06CC\u0642\u06CC \u062F\u06CC\u06AF\u0631 \u0645\u0631\u0627\u062C\u0639\u0647 \u06A9\u0646\u06CC\u062F.",
+    maintenanceMessage: "\u0627\u0633\u062A\u0648\u062F\u06CC\u0648 \u0647\u0648\u0634\u0645\u0646\u062F \u067E\u0698\u0648\u0647\u0634 \u062F\u0627\u0646\u0648\u0631\u0627 (DANORA) \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062D\u0627\u0644 \u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0632\u06CC\u0631\u0633\u0627\u062E\u062A \u0627\u0633\u062A. \u0644\u0637\u0641\u0627\u064B \u062F\u0642\u0627\u06CC\u0642\u06CC \u062F\u06CC\u06AF\u0631 \u0645\u0631\u0627\u062C\u0639\u0647 \u06A9\u0646\u06CC\u062F.",
     allowRegistration: true,
     requireLegalAcceptance: true,
     defaultAccountQuotaTokens: 6e4,
@@ -1168,7 +1173,7 @@ function defaultProviders() {
       id: "gapgpt",
       name: "GapGPT Gateway",
       label: "\u062F\u0631\u06AF\u0627\u0647 \u06CC\u06A9\u067E\u0627\u0631\u0686\u0647 \u0645\u062F\u0644\u200C\u0647\u0627\u06CC \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC",
-      baseUrl: "https://api.gapgpt.app/v1",
+      baseUrl: GAPGPT_BASE_URL,
       enabled: true,
       isDefault: true,
       priority: 1,
@@ -1296,6 +1301,7 @@ function readAdminConfig() {
           {
             ...defGapgpt,
             ...existingGapgpt,
+            baseUrl: existingGapgpt.baseUrl?.replace(/\/+$/, "") === "https://api.gapgpt.app/v1" ? GAPGPT_BASE_URL : existingGapgpt.baseUrl || GAPGPT_BASE_URL,
             id: "gapgpt",
             isDefault: true,
             priority: 1
@@ -1365,12 +1371,18 @@ function getEnvGatewaySecrets(id) {
       };
   }
 }
+function readProviderVaultKey(secrets, id) {
+  const encrypted = secrets.providers[id];
+  return encrypted ? decryptSecret(encrypted) : null;
+}
+function getGapGptApiKey() {
+  return readProviderVaultKey(readSecretsStore(), "gapgpt") || getEnvProviderKey("gapgpt");
+}
 function getChatProvidersPublic() {
   const cfg = readAdminConfig();
   const secrets = readSecretsStore();
   return cfg.providers.slice().sort((a, b) => a.priority - b.priority).map((p) => {
-    const vaultEnc = secrets.providers[p.id];
-    const vaultPlain = vaultEnc ? decryptSecret(vaultEnc) : null;
+    const vaultPlain = readProviderVaultKey(secrets, p.id);
     const envPlain = getEnvProviderKey(p.id);
     const effectivePlain = vaultPlain || envPlain || "";
     const secretSource = vaultPlain ? "vault" : envPlain ? "env" : "none";
@@ -2923,6 +2935,14 @@ app.get("/api/models/pricing", async (_req, res) => {
   }
   const fallbackData = [
     {
+      model_name: "gapgpt-gemma-26b-a4b",
+      model_type: "text",
+      pricing_type: "standard",
+      input_token_price: 0.08,
+      output_token_price: 0.32,
+      provider: "GapGPT"
+    },
+    {
       model_name: "gemini-3.5-flash-lite",
       model_type: "text",
       pricing_type: "standard",
@@ -3575,14 +3595,14 @@ ${md}`);
     res.status(500).json({ error: `\u062E\u0637\u0627 \u062F\u0631 \u067E\u0631\u062F\u0627\u0632\u0634 \u0641\u0627\u06CC\u0644: ${message}` });
   }
 });
-function buildContentBlocks(msg) {
+function buildContentBlocks(msg, imageMimes = ALLOWED_IMAGE_MIMES) {
   const blocks = [];
   const textParts = [];
   if (Array.isArray(msg.attachments)) {
     for (const att of msg.attachments.slice(0, 8)) {
       const safeName = sanitizeFileName(att.name);
       const mime = String(att.mimeType || "").toLowerCase();
-      if (att.kind === "image" && att.data && ALLOWED_IMAGE_MIMES.has(mime)) {
+      if (att.kind === "image" && att.data && imageMimes.has(mime)) {
         blocks.push({
           type: "image",
           mime_type: mime,
@@ -3614,6 +3634,59 @@ ${String(att.extractedText).slice(0, 8e4)}
   }
   return blocks;
 }
+var LUNA_MODEL = "gpt-6-luna";
+var GEMMA_MODEL = "gapgpt-gemma-26b-a4b";
+var GAPGPT_CHAT_MODELS = /* @__PURE__ */ new Set([LUNA_MODEL, GEMMA_MODEL]);
+var LUNA_IMAGE_MIMES = /* @__PURE__ */ new Set([...ALLOWED_IMAGE_MIMES, "image/webp", "image/gif"]);
+async function* streamGapGptChat(apiKey, model, systemInstruction, inputSteps, signal) {
+  const messages = inputSteps.map((step) => {
+    const blocks = step.content;
+    return {
+      role: step.type === "user_input" ? "user" : "assistant",
+      content: blocks.length === 1 && blocks[0].type === "text" ? blocks[0].text : blocks.map(
+        (block) => block.type === "image" ? { type: "image_url", image_url: { url: `data:${block.mime_type};base64,${block.data}` } } : { type: "text", text: block.text }
+      )
+    };
+  });
+  const response = await fetch(`${GAPGPT_BASE_URL}/chat/completions`, {
+    method: "POST",
+    redirect: "error",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model,
+      messages: systemInstruction ? [{ role: "system", content: systemInstruction }, ...messages] : messages,
+      stream: true
+    }),
+    signal
+  });
+  if (!response.ok || !response.body) {
+    await response.body?.cancel();
+    throw new Error(`\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0628\u0647 GapGPT \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F (${response.status}).`);
+  }
+  const body = Readable.fromWeb(response.body);
+  const lines = createInterface({ input: body, crlfDelay: Infinity });
+  try {
+    let completed = false;
+    for await (const line of lines) {
+      if (!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if (data === "[DONE]") return;
+      if (!data) continue;
+      const event = JSON.parse(data);
+      if (event.error) throw new Error("GapGPT \u0647\u0646\u06AF\u0627\u0645 \u062A\u0648\u0644\u06CC\u062F \u067E\u0627\u0633\u062E \u062E\u0637\u0627 \u062F\u0627\u062F.");
+      const choice = event.choices?.[0];
+      if (choice?.delta?.content) yield choice.delta.content;
+      if (choice?.finish_reason) completed = true;
+    }
+    if (!completed) throw new Error("\u067E\u0627\u0633\u062E \u062C\u0631\u06CC\u0627\u0646\u06CC GapGPT \u067E\u06CC\u0634 \u0627\u0632 \u062A\u06A9\u0645\u06CC\u0644 \u0642\u0637\u0639 \u0634\u062F.");
+  } finally {
+    lines.close();
+    body.destroy();
+  }
+}
 app.post("/api/article/chat", requireAuth, async (req, res) => {
   const adminCfg = readAdminConfig();
   if (adminCfg.platform.maintenanceMode && req.authUser?.role !== "admin") {
@@ -3635,8 +3708,9 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
     });
     return;
   }
+  const useGapGpt = GAPGPT_CHAT_MODELS.has(displayModelId);
   const requestedModel = String(req.body?.model || "gemini-helium");
-  const model = ALLOWED_MODELS.has(requestedModel) ? requestedModel : "gemini-helium";
+  const model = useGapGpt ? displayModelId : ALLOWED_MODELS.has(requestedModel) ? requestedModel : "gemini-helium";
   const rawThinking = String(req.body?.thinkingLevel || "medium").toLowerCase();
   let thinkingLevel = ALLOWED_THINKING_LEVELS.has(rawThinking) ? rawThinking : "medium";
   if (model === "gemini-4-hydrogen" && thinkingLevel === "minimal") {
@@ -3651,20 +3725,47 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
     res.status(400).json({ error: "\u067E\u06CC\u0627\u0645\u06CC \u0628\u0631\u0627\u06CC \u0627\u0631\u0633\u0627\u0644 \u0648\u062C\u0648\u062F \u0646\u062F\u0627\u0631\u062F." });
     return;
   }
+  let gapGptApiKey = "";
   let ai;
-  try {
-    ai = getGeminiClient();
-  } catch {
-    res.status(503).json({
-      error: "\u06A9\u0644\u06CC\u062F \u062F\u0633\u062A\u0631\u0633\u06CC \u0633\u0631\u0648\u06CC\u0633 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A. \u0644\u0637\u0641\u0627\u064B \u0622\u0646 \u0631\u0627 \u062F\u0631 \u0628\u062E\u0634 Settings > Secrets \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F."
-    });
-    return;
+  if (useGapGpt) {
+    const provider = adminCfg.providers.find((entry) => entry.id === "gapgpt");
+    if (!provider?.enabled) {
+      res.status(503).json({ error: `\u062F\u0631\u06AF\u0627\u0647 GapGPT \u0628\u0631\u0627\u06CC \u0645\u062F\u0644 ${model} \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A.` });
+      return;
+    }
+    gapGptApiKey = getGapGptApiKey();
+    if (!gapGptApiKey) {
+      res.status(503).json({ error: "\u06A9\u0644\u06CC\u062F API \u062F\u0631\u06AF\u0627\u0647 GapGPT \u062F\u0631 \u067E\u0646\u0644 \u0645\u062F\u06CC\u0631\u06CC\u062A \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+      return;
+    }
+    const configuredUrl = provider.baseUrl.replace(/\/+$/, "");
+    if (configuredUrl !== GAPGPT_BASE_URL && configuredUrl !== `${GAPGPT_BASE_URL}/chat/completions`) {
+      res.status(503).json({ error: "\u0646\u0634\u0627\u0646\u06CC \u062F\u0631\u06AF\u0627\u0647 GapGPT \u0628\u0627\u06CC\u062F https://api.gapgpt.ir/v1 \u0628\u0627\u0634\u062F." });
+      return;
+    }
+  } else {
+    try {
+      ai = getGeminiClient();
+    } catch {
+      res.status(503).json({
+        error: "\u06A9\u0644\u06CC\u062F \u062F\u0633\u062A\u0631\u0633\u06CC \u0633\u0631\u0648\u06CC\u0633 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A. \u0644\u0637\u0641\u0627\u064B \u0622\u0646 \u0631\u0627 \u062F\u0631 \u0628\u062E\u0634 Settings > Secrets \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F."
+      });
+      return;
+    }
   }
   const inputSteps = [];
   let inputCharCount = systemInstruction.length;
   for (const msg of messages) {
     if (msg.role === "user") {
-      const content = buildContentBlocks(msg);
+      if (model === GEMMA_MODEL && Array.isArray(msg.attachments) && msg.attachments.some((attachment) => attachment.data && (attachment.kind === "image" || attachment.kind === "pdf"))) {
+        res.status(400).json({ error: "\u0645\u062F\u0644 GapGPT Gemma \u0641\u0642\u0637 \u0645\u062A\u0646 \u0645\u06CC\u200C\u067E\u0630\u06CC\u0631\u062F. \u0645\u062A\u0646 \u067E\u06CC\u0648\u0633\u062A \u0631\u0627 \u062F\u0631 \u067E\u06CC\u0627\u0645 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
+        return;
+      }
+      const content = buildContentBlocks(msg, model === LUNA_MODEL ? LUNA_IMAGE_MIMES : ALLOWED_IMAGE_MIMES);
+      if (model === LUNA_MODEL && content.some((block) => block.type === "document")) {
+        res.status(400).json({ error: "\u0645\u062F\u0644 GPT-6 Luna \u0645\u062A\u0646 \u0648 \u062A\u0635\u0648\u06CC\u0631 \u0645\u06CC\u200C\u067E\u0630\u06CC\u0631\u062F. \u0645\u062A\u0646 \u0641\u0627\u06CC\u0644 PDF \u0631\u0627 \u062F\u0631 \u067E\u06CC\u0627\u0645 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
+        return;
+      }
       if (content.length > 0) {
         inputSteps.push({ type: "user_input", content });
         for (const blk of content) {
@@ -3729,26 +3830,39 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
       status
     );
   };
-  req.on("close", () => {
+  const upstreamAbort = new AbortController();
+  res.on("close", () => {
+    if (res.writableEnded) return;
     closed = true;
+    upstreamAbort.abort();
     finishUsage("aborted");
   });
+  const emitDelta = (delta) => {
+    outputText += delta;
+    sendEvent({ type: "delta", text: delta });
+  };
   try {
-    const stream = await ai.interactions.create({
-      model,
-      input: inputSteps,
-      system_instruction: systemInstruction || void 0,
-      generation_config: {
-        thinking_level: thinkingLevel
-      },
-      stream: true,
-      store: false
-    });
-    for await (const event of stream) {
-      if (closed) break;
-      if (event.event_type === "step.delta" && event.delta.type === "text" && event.delta.text) {
-        outputText += event.delta.text;
-        sendEvent({ type: "delta", text: event.delta.text });
+    if (ai) {
+      const stream = await ai.interactions.create({
+        model,
+        input: inputSteps,
+        system_instruction: systemInstruction || void 0,
+        generation_config: {
+          thinking_level: thinkingLevel
+        },
+        stream: true,
+        store: false
+      });
+      for await (const event of stream) {
+        if (closed) break;
+        if (event.event_type === "step.delta" && event.delta.type === "text" && event.delta.text) {
+          emitDelta(event.delta.text);
+        }
+      }
+    } else {
+      for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, inputSteps, upstreamAbort.signal)) {
+        if (closed) break;
+        emitDelta(delta);
       }
     }
     if (!closed) {
@@ -3768,7 +3882,7 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
     let userMsg = rawMsg;
     if (/429|RESOURCE_EXHAUSTED/i.test(rawMsg)) {
       userMsg = "\u0633\u0647\u0645\u06CC\u0647 \u0645\u0635\u0631\u0641\u06CC \u0645\u062F\u0644 \u0645\u0648\u0642\u062A\u0627\u064B \u062A\u06A9\u0645\u06CC\u0644 \u0634\u062F\u0647 \u0627\u0633\u062A (429). \u0644\u0637\u0641\u0627\u064B \u0645\u062F\u0644 \u0633\u0628\u06A9\u200C\u062A\u0631 \u0631\u0627 \u0627\u0645\u062A\u062D\u0627\u0646 \u06A9\u0646\u06CC\u062F \u06CC\u0627 \u0633\u0647\u0645\u06CC\u0647 \u06A9\u0644\u06CC\u062F \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u0646\u0645\u0627\u06CC\u06CC\u062F.";
-    } else if (/403|PERMISSION_DENIED|API_KEY_INVALID/i.test(rawMsg)) {
+    } else if (/401|403|PERMISSION_DENIED|API_KEY_INVALID/i.test(rawMsg)) {
       userMsg = "\u062F\u0633\u062A\u0631\u0633\u06CC \u06A9\u0644\u06CC\u062F API \u0631\u062F \u0634\u062F. \u0644\u0637\u0641\u0627\u064B \u0648\u0636\u0639\u06CC\u062A \u06A9\u0644\u06CC\u062F \u0631\u0627 \u062F\u0631 \u0628\u062E\u0634 Settings > Secrets \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F.";
     } else if (/404|NOT_FOUND/i.test(rawMsg)) {
       userMsg = `\u0645\u062F\u0644 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 (${model}) \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A. \u0644\u0637\u0641\u0627\u064B \u0645\u062F\u0644 \u062F\u06CC\u06AF\u0631\u06CC \u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F.`;
@@ -3801,7 +3915,7 @@ async function startServer() {
     });
   }
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Chat Article server running on http://localhost:${PORT}`);
+    console.log(`DANORA Research Studio server running on http://localhost:${PORT}`);
   });
 }
 startServer().catch((err) => {

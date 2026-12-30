@@ -62,6 +62,7 @@ export type ModelTierId =
   | 'gpt-6-1-terra'
   | 'deepseek-v4-pro'
   | 'gpt-6-luna'
+  | 'gapgpt-gemma-26b-a4b'
   | 'claude-haiku-5-5'
   | 'gemini-flash'
   | 'gpt-flash-nano'
@@ -71,7 +72,7 @@ export type ThinkingLevel = 'minimal' | 'low' | 'medium' | 'high';
 
 export interface AIModelConfig {
   id: ModelTierId;
-  apiModel: 'gemini-3.5-flash-lite' | 'gemini-helium' | 'gemini-4-hydrogen';
+  apiModel: 'gemini-3.5-flash-lite' | 'gemini-helium' | 'gemini-4-hydrogen' | 'gpt-6-luna' | 'gapgpt-gemma-26b-a4b';
   name: string;
   coreUseCase: string;
   intelligenceLevel: string;
