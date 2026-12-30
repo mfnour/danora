@@ -29,6 +29,7 @@ const KNOWN_MODEL_IDS: ModelTierId[] = [
   'claude-opus-5-5',
   'claude-fable-5-2',
   'gemini-flash',
+  'gemini-3.8-flash',
   'gpt-6-2-sol',
   'claude-sonnet-5-5',
   'gpt-6-1-terra',
@@ -40,6 +41,7 @@ const KNOWN_MODEL_IDS: ModelTierId[] = [
 
 const MODEL_POWER_RANK_SERVER: Record<string, 1 | 2 | 3 | 4 | 5> = {
   'gemini-flash': 1,
+  'gemini-3.8-flash': 2,
   'gpt-flash-nano': 1,
   'deepseek-v4-1-flash': 2,
   'claude-haiku-5-5': 2,

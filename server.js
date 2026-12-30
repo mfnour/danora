@@ -841,6 +841,7 @@ var KNOWN_MODEL_IDS = [
   "claude-opus-5-5",
   "claude-fable-5-2",
   "gemini-flash",
+  "gemini-3.8-flash",
   "gpt-6-2-sol",
   "claude-sonnet-5-5",
   "gpt-6-1-terra",
@@ -851,6 +852,7 @@ var KNOWN_MODEL_IDS = [
 ];
 var MODEL_POWER_RANK_SERVER = {
   "gemini-flash": 1,
+  "gemini-3.8-flash": 2,
   "gpt-flash-nano": 1,
   "deepseek-v4-1-flash": 2,
   "claude-haiku-5-5": 2,
@@ -2838,6 +2840,20 @@ function handlePutWorkspace(req, res) {
 var DEFAULT_MODEL_ID = "claude-sonnet-5-5";
 var AI_MODELS = [
   {
+    id: "gemini-3.8-flash",
+    apiModel: "gemini-3.8-flash",
+    name: "Gemini 3.8 Flash",
+    coreUseCase: "\u067E\u0627\u0633\u062E \u0633\u0631\u06CC\u0639\u060C \u062E\u0644\u0627\u0635\u0647\u200C\u0633\u0627\u0632\u06CC \u0648 \u0628\u0627\u0632\u0646\u0648\u06CC\u0633\u06CC \u0645\u062A\u0646",
+    intelligenceLevel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u0633\u0631\u06CC\u0639 \u06F1.\u06F0",
+    levelScore: 1,
+    powerTier: "\u0633\u0628\u06A9",
+    powerRank: 2,
+    tierLabel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u0633\u0631\u06CC\u0639 \u06F1.\u06F0 \xB7 \u0633\u0628\u06A9",
+    description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC Gemini 3.8 Flash \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
+    thinkingLevel: "low",
+    quotaMultiplier: 1
+  },
+  {
     id: "gemini-flash",
     apiModel: "gemini-3.5-flash-lite",
     name: "Gemini 3.5 Flash Lite",
@@ -3039,6 +3055,14 @@ var cachedPricingData = null;
 var PRICING_CACHE_TTL = 24 * 60 * 60 * 1e3;
 app.get("/api/models/pricing", async (_req, res) => {
   const fallbackData = [
+    {
+      model_name: "gemini-3.8-flash",
+      model_type: "text",
+      pricing_type: "standard",
+      input_token_price: 0.75,
+      output_token_price: 3.75,
+      provider: "Google"
+    },
     {
       model_name: "gemini-3.5-flash-lite",
       model_type: "text",
@@ -3803,7 +3827,8 @@ var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([
   ASTRA_MODEL,
   HAIKU_MODEL,
   "claude-fable-5-2",
-  "gemini-3.5-flash-lite"
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash"
 ]);
 var GAPGPT_CHAT_MODELS = new Map(AI_MODELS.map(({ id, apiModel }) => [id, apiModel]));
 var GAPGPT_IMAGE_MIMES = /* @__PURE__ */ new Set([...ALLOWED_IMAGE_MIMES, "image/webp", "image/gif"]);

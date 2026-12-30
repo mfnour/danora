@@ -24,6 +24,20 @@ export const DEFAULT_ADMIN_REQUEST_LIMIT = 100;
 
 export const AI_MODELS: AIModelConfig[] = [
   {
+    id: 'gemini-3.8-flash',
+    apiModel: 'gemini-3.8-flash',
+    name: 'Gemini 3.8 Flash',
+    coreUseCase: 'پاسخ سریع، خلاصه‌سازی و بازنویسی متن',
+    intelligenceLevel: 'پردازش سریع ۱.۰',
+    levelScore: 1.0,
+    powerTier: 'سبک',
+    powerRank: 2,
+    tierLabel: 'پردازش سریع ۱.۰ · سبک',
+    description: 'مدل متنی Gemini 3.8 Flash در درگاه GapGPT',
+    thinkingLevel: 'low',
+    quotaMultiplier: 1.0,
+  },
+  {
     id: 'gemini-flash',
     apiModel: 'gemini-3.5-flash-lite',
     name: 'Gemini 3.5 Flash Lite',

@@ -207,6 +207,7 @@ export function computeUsageStats(
     'gapgpt-gemma-26b-a4b': { tokens: 0, messages: 0, quotaUnits: 0 },
     'claude-haiku-5-5': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gemini-flash': { tokens: 0, messages: 0, quotaUnits: 0 },
+    'gemini-3.8-flash': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gpt-flash-nano': { tokens: 0, messages: 0, quotaUnits: 0 },
     'deepseek-v4-1-flash': { tokens: 0, messages: 0, quotaUnits: 0 },
   };
