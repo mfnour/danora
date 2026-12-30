@@ -131,6 +131,14 @@ const PRICING_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
 app.get('/api/models/pricing', async (_req: Request, res: Response) => {
   const fallbackData = [
     {
+      model_name: 'deepseek-v4.1-flash',
+      model_type: 'text',
+      pricing_type: 'standard',
+      input_token_price: 0.15,
+      output_token_price: 0.60,
+      provider: 'DeepSeek',
+    },
+    {
       model_name: 'grok-4.7',
       model_type: 'text',
       pricing_type: 'standard',
@@ -1088,6 +1096,7 @@ const HAIKU_MODEL = 'claude-haiku-5-5';
 const GAPGPT_TEXT_ONLY_MODELS = new Set([
   GEMMA_MODEL,
   DEEPSEEK_FLASH_MODEL,
+  'deepseek-v4.1-flash',
   ASTRA_MODEL,
   HAIKU_MODEL,
   'claude-fable-5-2',

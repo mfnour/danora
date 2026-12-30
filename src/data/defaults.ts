@@ -261,6 +261,20 @@ export const AI_MODELS: AIModelConfig[] = [
     thinkingLevel: 'medium',
     quotaMultiplier: 2.0,
   },
+  {
+    id: 'deepseek-v4.1-flash',
+    apiModel: 'deepseek-v4.1-flash',
+    name: 'DeepSeek V4.1 Flash (استاندارد)',
+    coreUseCase: 'مکالمه، استدلال و پردازش متن',
+    intelligenceLevel: 'پردازش سریع ۱.۰',
+    levelScore: 1.0,
+    powerTier: 'سبک',
+    powerRank: 2,
+    tierLabel: 'پردازش سریع ۱.۰ · سبک',
+    description: 'نسخهٔ استاندارد متنی DeepSeek V4.1 Flash در درگاه GapGPT',
+    thinkingLevel: 'low',
+    quotaMultiplier: 1.0,
+  },
 ];
 
 const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {

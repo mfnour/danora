@@ -847,6 +847,7 @@ var KNOWN_MODEL_IDS = [
   "gemini-4-argon",
   "gemini-4-carbon",
   "grok-4.7",
+  "deepseek-v4.1-flash",
   "gpt-6-2-sol",
   "claude-sonnet-5-5",
   "gpt-6-1-terra",
@@ -871,6 +872,7 @@ var MODEL_POWER_RANK_SERVER = {
   "gemini-4-argon": 4,
   "gemini-4-carbon": 4,
   "grok-4.7": 4,
+  "deepseek-v4.1-flash": 2,
   "gpt-6-2-sol": 4,
   "claude-opus-5-5": 5,
   "claude-fable-5-2": 5,
@@ -3085,6 +3087,20 @@ var AI_MODELS = [
     description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC Grok 4.7 \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
     thinkingLevel: "medium",
     quotaMultiplier: 2
+  },
+  {
+    id: "deepseek-v4.1-flash",
+    apiModel: "deepseek-v4.1-flash",
+    name: "DeepSeek V4.1 Flash (\u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F)",
+    coreUseCase: "\u0645\u06A9\u0627\u0644\u0645\u0647\u060C \u0627\u0633\u062A\u062F\u0644\u0627\u0644 \u0648 \u067E\u0631\u062F\u0627\u0632\u0634 \u0645\u062A\u0646",
+    intelligenceLevel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u0633\u0631\u06CC\u0639 \u06F1.\u06F0",
+    levelScore: 1,
+    powerTier: "\u0633\u0628\u06A9",
+    powerRank: 2,
+    tierLabel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u0633\u0631\u06CC\u0639 \u06F1.\u06F0 \xB7 \u0633\u0628\u06A9",
+    description: "\u0646\u0633\u062E\u0647\u0654 \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F \u0645\u062A\u0646\u06CC DeepSeek V4.1 Flash \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
+    thinkingLevel: "low",
+    quotaMultiplier: 1
   }
 ];
 
@@ -3134,6 +3150,14 @@ var cachedPricingData = null;
 var PRICING_CACHE_TTL = 24 * 60 * 60 * 1e3;
 app.get("/api/models/pricing", async (_req, res) => {
   const fallbackData = [
+    {
+      model_name: "deepseek-v4.1-flash",
+      model_type: "text",
+      pricing_type: "standard",
+      input_token_price: 0.15,
+      output_token_price: 0.6,
+      provider: "DeepSeek"
+    },
     {
       model_name: "grok-4.7",
       model_type: "text",
@@ -3943,6 +3967,7 @@ var HAIKU_MODEL = "claude-haiku-5-5";
 var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([
   GEMMA_MODEL,
   DEEPSEEK_FLASH_MODEL,
+  "deepseek-v4.1-flash",
   ASTRA_MODEL,
   HAIKU_MODEL,
   "claude-fable-5-2",
