@@ -28,6 +28,7 @@ const KNOWN_MODEL_IDS: ModelTierId[] = [
   'gpt-6-3-astra',
   'claude-opus-5-5',
   'claude-fable-5-2',
+  'gemini-flash',
   'gpt-6-2-sol',
   'claude-sonnet-5-5',
   'gpt-6-1-terra',

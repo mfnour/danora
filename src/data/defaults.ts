@@ -24,6 +24,20 @@ export const DEFAULT_ADMIN_REQUEST_LIMIT = 100;
 
 export const AI_MODELS: AIModelConfig[] = [
   {
+    id: 'gemini-flash',
+    apiModel: 'gemini-3.5-flash-lite',
+    name: 'Gemini 3.5 Flash Lite',
+    coreUseCase: 'پاسخ سریع و پردازش متن',
+    intelligenceLevel: 'پردازش پایه ۰.۵',
+    levelScore: 0.5,
+    powerTier: 'کم',
+    powerRank: 1,
+    tierLabel: 'پردازش پایه ۰.۵ · کم',
+    description: 'مدل متنی سریع در درگاه GapGPT',
+    thinkingLevel: 'minimal',
+    quotaMultiplier: 0.5,
+  },
+  {
     id: 'claude-fable-5-2',
     apiModel: 'claude-fable-5-2',
     name: 'Claude Fable 5.2',
@@ -172,7 +186,8 @@ const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {
   'claude-opus-5-6': 'claude-opus-5-5',
   'claude-sonnet-5-6': 'claude-sonnet-5-5',
   lite: 'claude-haiku-5-5',
-  'gemini-gpt-flash': 'gapgpt-gemma-26b-a4b',
+  'gemini-gpt-flash': 'gemini-flash',
+  'gemini-3.5-flash-lite': 'gemini-flash',
   'gpt-6.1-terra': 'gpt-6-1-terra',
   'gpt-6.2-sol': 'gpt-6-2-sol',
   'gpt-6.3-astra': 'gpt-6-3-astra',

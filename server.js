@@ -840,6 +840,7 @@ var KNOWN_MODEL_IDS = [
   "gpt-6-3-astra",
   "claude-opus-5-5",
   "claude-fable-5-2",
+  "gemini-flash",
   "gpt-6-2-sol",
   "claude-sonnet-5-5",
   "gpt-6-1-terra",
@@ -2837,6 +2838,20 @@ function handlePutWorkspace(req, res) {
 var DEFAULT_MODEL_ID = "claude-sonnet-5-5";
 var AI_MODELS = [
   {
+    id: "gemini-flash",
+    apiModel: "gemini-3.5-flash-lite",
+    name: "Gemini 3.5 Flash Lite",
+    coreUseCase: "\u067E\u0627\u0633\u062E \u0633\u0631\u06CC\u0639 \u0648 \u067E\u0631\u062F\u0627\u0632\u0634 \u0645\u062A\u0646",
+    intelligenceLevel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u067E\u0627\u06CC\u0647 \u06F0.\u06F5",
+    levelScore: 0.5,
+    powerTier: "\u06A9\u0645",
+    powerRank: 1,
+    tierLabel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u067E\u0627\u06CC\u0647 \u06F0.\u06F5 \xB7 \u06A9\u0645",
+    description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC \u0633\u0631\u06CC\u0639 \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
+    thinkingLevel: "minimal",
+    quotaMultiplier: 0.5
+  },
+  {
     id: "claude-fable-5-2",
     apiModel: "claude-fable-5-2",
     name: "Claude Fable 5.2",
@@ -3024,6 +3039,14 @@ var cachedPricingData = null;
 var PRICING_CACHE_TTL = 24 * 60 * 60 * 1e3;
 app.get("/api/models/pricing", async (_req, res) => {
   const fallbackData = [
+    {
+      model_name: "gemini-3.5-flash-lite",
+      model_type: "text",
+      pricing_type: "standard",
+      input_token_price: 0.3,
+      output_token_price: 2.5,
+      provider: "Google"
+    },
     {
       model_name: "claude-fable-5-2",
       model_type: "text",
@@ -3779,7 +3802,8 @@ var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([
   DEEPSEEK_FLASH_MODEL,
   ASTRA_MODEL,
   HAIKU_MODEL,
-  "claude-fable-5-2"
+  "claude-fable-5-2",
+  "gemini-3.5-flash-lite"
 ]);
 var GAPGPT_CHAT_MODELS = new Map(AI_MODELS.map(({ id, apiModel }) => [id, apiModel]));
 var GAPGPT_IMAGE_MIMES = /* @__PURE__ */ new Set([...ALLOWED_IMAGE_MIMES, "image/webp", "image/gif"]);
