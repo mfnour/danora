@@ -202,6 +202,7 @@ export function computeUsageStats(
     'gemini-4-argon': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gemini-4-carbon': { tokens: 0, messages: 0, quotaUnits: 0 },
     'grok-4.7': { tokens: 0, messages: 0, quotaUnits: 0 },
+    'qwen3.8-flash': { tokens: 0, messages: 0, quotaUnits: 0 },
     'deepseek-v4.1-flash': { tokens: 0, messages: 0, quotaUnits: 0 },
     'claude-sonnet-5-5': { tokens: 0, messages: 0, quotaUnits: 0 },
     'gpt-6-1-terra': { tokens: 0, messages: 0, quotaUnits: 0 },

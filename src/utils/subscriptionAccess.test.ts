@@ -138,7 +138,7 @@ test('paid plan resolves custom badgeLabel and unlocks higher model power ranks'
 test('getBestAllowedModelId clamps premium models down cleanly for free users and preserves admin access', () => {
   assert.equal(getBestAllowedModelId('gpt-6-3-astra', 3, [], 'user'), 'gpt-6-1-terra');
   assert.equal(getBestAllowedModelId('gpt-6-3-astra', 3, [], 'admin'), 'gpt-6-3-astra');
-  assert.ok(describeAllowedModelsSummary(5).includes('۱۹'));
+  assert.ok(describeAllowedModelsSummary(5).includes('۲۰'));
 });
 
 test('selectModelForPrompt respects maxPowerRank cap for free plans', () => {

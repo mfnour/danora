@@ -847,6 +847,7 @@ var KNOWN_MODEL_IDS = [
   "gemini-4-argon",
   "gemini-4-carbon",
   "grok-4.7",
+  "qwen3.8-flash",
   "deepseek-v4-pro",
   "deepseek-v4.1-flash",
   "gpt-6-2-sol",
@@ -873,6 +874,7 @@ var MODEL_POWER_RANK_SERVER = {
   "gemini-4-argon": 4,
   "gemini-4-carbon": 4,
   "grok-4.7": 4,
+  "qwen3.8-flash": 2,
   "deepseek-v4.1-flash": 2,
   "gpt-6-2-sol": 4,
   "claude-opus-5-5": 5,
@@ -3116,6 +3118,20 @@ var AI_MODELS = [
     description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC DeepSeek V4 Pro \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
     thinkingLevel: "medium",
     quotaMultiplier: 2
+  },
+  {
+    id: "qwen3.8-flash",
+    apiModel: "qwen3.8-flash",
+    name: "Qwen 3.8 Flash",
+    coreUseCase: "\u067E\u0627\u0633\u062E \u0633\u0631\u06CC\u0639 \u0648 \u067E\u0631\u062F\u0627\u0632\u0634 \u0645\u062A\u0646",
+    intelligenceLevel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u0633\u0631\u06CC\u0639 \u06F1.\u06F0",
+    levelScore: 1,
+    powerTier: "\u0633\u0628\u06A9",
+    powerRank: 2,
+    tierLabel: "\u067E\u0631\u062F\u0627\u0632\u0634 \u0633\u0631\u06CC\u0639 \u06F1.\u06F0 \xB7 \u0633\u0628\u06A9",
+    description: "\u0645\u062F\u0644 \u0645\u062A\u0646\u06CC Qwen 3.8 Flash \u062F\u0631 \u062F\u0631\u06AF\u0627\u0647 GapGPT",
+    thinkingLevel: "low",
+    quotaMultiplier: 1
   }
 ];
 
@@ -3165,6 +3181,14 @@ var cachedPricingData = null;
 var PRICING_CACHE_TTL = 24 * 60 * 60 * 1e3;
 app.get("/api/models/pricing", async (_req, res) => {
   const fallbackData = [
+    {
+      model_name: "qwen3.8-flash",
+      model_type: "text",
+      pricing_type: "standard",
+      input_token_price: 0.15,
+      output_token_price: 0.47,
+      provider: "Alibaba"
+    },
     {
       model_name: "deepseek-v4-pro",
       model_type: "text",
@@ -3990,6 +4014,7 @@ var HAIKU_MODEL = "claude-haiku-5-5";
 var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([
   GEMMA_MODEL,
   DEEPSEEK_FLASH_MODEL,
+  "qwen3.8-flash",
   "deepseek-v4-pro",
   "deepseek-v4.1-flash",
   ASTRA_MODEL,

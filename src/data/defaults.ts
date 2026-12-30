@@ -289,6 +289,20 @@ export const AI_MODELS: AIModelConfig[] = [
     thinkingLevel: 'medium',
     quotaMultiplier: 2.0,
   },
+  {
+    id: 'qwen3.8-flash',
+    apiModel: 'qwen3.8-flash',
+    name: 'Qwen 3.8 Flash',
+    coreUseCase: 'پاسخ سریع و پردازش متن',
+    intelligenceLevel: 'پردازش سریع ۱.۰',
+    levelScore: 1.0,
+    powerTier: 'سبک',
+    powerRank: 2,
+    tierLabel: 'پردازش سریع ۱.۰ · سبک',
+    description: 'مدل متنی Qwen 3.8 Flash در درگاه GapGPT',
+    thinkingLevel: 'low',
+    quotaMultiplier: 1.0,
+  },
 ];
 
 const LEGACY_MODEL_MAP: Record<string, ModelTierId> = {
