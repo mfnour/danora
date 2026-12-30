@@ -2935,6 +2935,14 @@ app.get("/api/models/pricing", async (_req, res) => {
   }
   const fallbackData = [
     {
+      model_name: "gpt-6.1-terra",
+      model_type: "multimodal",
+      pricing_type: "standard",
+      input_token_price: 1,
+      output_token_price: 5,
+      provider: "OpenAI"
+    },
+    {
       model_name: "gapgpt/deepseek-v4.1-flash",
       model_type: "text",
       pricing_type: "standard",
@@ -3643,14 +3651,16 @@ ${String(att.extractedText).slice(0, 8e4)}
   return blocks;
 }
 var LUNA_MODEL = "gpt-6-luna";
+var TERRA_MODEL = "gpt-6.1-terra";
 var GEMMA_MODEL = "gapgpt-gemma-26b-a4b";
 var DEEPSEEK_FLASH_MODEL = "gapgpt/deepseek-v4.1-flash";
 var GAPGPT_CHAT_MODELS = /* @__PURE__ */ new Map([
   [LUNA_MODEL, LUNA_MODEL],
+  ["gpt-6-1-terra", TERRA_MODEL],
   [GEMMA_MODEL, GEMMA_MODEL],
   ["deepseek-v4-1-flash", DEEPSEEK_FLASH_MODEL]
 ]);
-var LUNA_IMAGE_MIMES = /* @__PURE__ */ new Set([...ALLOWED_IMAGE_MIMES, "image/webp", "image/gif"]);
+var GAPGPT_IMAGE_MIMES = /* @__PURE__ */ new Set([...ALLOWED_IMAGE_MIMES, "image/webp", "image/gif"]);
 async function* streamGapGptChat(apiKey, model, systemInstruction, inputSteps, signal) {
   const messages = inputSteps.map((step) => {
     const blocks = step.content;
@@ -3774,9 +3784,9 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
         res.status(400).json({ error: "\u0645\u062F\u0644 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 \u0641\u0642\u0637 \u0645\u062A\u0646 \u0645\u06CC\u200C\u067E\u0630\u06CC\u0631\u062F. \u0645\u062A\u0646 \u067E\u06CC\u0648\u0633\u062A \u0631\u0627 \u062F\u0631 \u067E\u06CC\u0627\u0645 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
         return;
       }
-      const content = buildContentBlocks(msg, model === LUNA_MODEL ? LUNA_IMAGE_MIMES : ALLOWED_IMAGE_MIMES);
-      if (model === LUNA_MODEL && content.some((block) => block.type === "document")) {
-        res.status(400).json({ error: "\u0645\u062F\u0644 GPT-6 Luna \u0645\u062A\u0646 \u0648 \u062A\u0635\u0648\u06CC\u0631 \u0645\u06CC\u200C\u067E\u0630\u06CC\u0631\u062F. \u0645\u062A\u0646 \u0641\u0627\u06CC\u0644 PDF \u0631\u0627 \u062F\u0631 \u067E\u06CC\u0627\u0645 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
+      const content = buildContentBlocks(msg, gapGptModel ? GAPGPT_IMAGE_MIMES : ALLOWED_IMAGE_MIMES);
+      if (gapGptModel && content.some((block) => block.type === "document")) {
+        res.status(400).json({ error: "\u0645\u062F\u0644 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 \u0641\u0627\u06CC\u0644 PDF \u0646\u0645\u06CC\u200C\u067E\u0630\u06CC\u0631\u062F. \u0645\u062A\u0646 \u0641\u0627\u06CC\u0644 \u0631\u0627 \u062F\u0631 \u067E\u06CC\u0627\u0645 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
         return;
       }
       if (content.length > 0) {

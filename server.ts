@@ -195,6 +195,14 @@ app.get('/api/models/pricing', async (_req: Request, res: Response) => {
 
   const fallbackData = [
     {
+      model_name: 'gpt-6.1-terra',
+      model_type: 'multimodal',
+      pricing_type: 'standard',
+      input_token_price: 1.0,
+      output_token_price: 5.0,
+      provider: 'OpenAI',
+    },
+    {
       model_name: 'gapgpt/deepseek-v4.1-flash',
       model_type: 'text',
       pricing_type: 'standard',
@@ -1045,14 +1053,16 @@ function buildContentBlocks(msg: IncomingMessage, imageMimes = ALLOWED_IMAGE_MIM
 }
 
 const LUNA_MODEL = 'gpt-6-luna';
+const TERRA_MODEL = 'gpt-6.1-terra';
 const GEMMA_MODEL = 'gapgpt-gemma-26b-a4b';
 const DEEPSEEK_FLASH_MODEL = 'gapgpt/deepseek-v4.1-flash';
 const GAPGPT_CHAT_MODELS = new Map([
   [LUNA_MODEL, LUNA_MODEL],
+  ['gpt-6-1-terra', TERRA_MODEL],
   [GEMMA_MODEL, GEMMA_MODEL],
   ['deepseek-v4-1-flash', DEEPSEEK_FLASH_MODEL],
 ]);
-const LUNA_IMAGE_MIMES = new Set([...ALLOWED_IMAGE_MIMES, 'image/webp', 'image/gif']);
+const GAPGPT_IMAGE_MIMES = new Set([...ALLOWED_IMAGE_MIMES, 'image/webp', 'image/gif']);
 
 async function* streamGapGptChat(
   apiKey: string,
@@ -1224,9 +1234,9 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
         res.status(400).json({ error: 'مدل انتخاب‌شده فقط متن می‌پذیرد. متن پیوست را در پیام وارد کنید.' });
         return;
       }
-      const content = buildContentBlocks(msg, model === LUNA_MODEL ? LUNA_IMAGE_MIMES : ALLOWED_IMAGE_MIMES);
-      if (model === LUNA_MODEL && content.some((block) => block.type === 'document')) {
-        res.status(400).json({ error: 'مدل GPT-6 Luna متن و تصویر می‌پذیرد. متن فایل PDF را در پیام وارد کنید.' });
+      const content = buildContentBlocks(msg, gapGptModel ? GAPGPT_IMAGE_MIMES : ALLOWED_IMAGE_MIMES);
+      if (gapGptModel && content.some((block) => block.type === 'document')) {
+        res.status(400).json({ error: 'مدل انتخاب‌شده فایل PDF نمی‌پذیرد. متن فایل را در پیام وارد کنید.' });
         return;
       }
       if (content.length > 0) {
