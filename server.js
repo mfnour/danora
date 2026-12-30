@@ -2935,6 +2935,14 @@ app.get("/api/models/pricing", async (_req, res) => {
   }
   const fallbackData = [
     {
+      model_name: "claude-haiku-5-5",
+      model_type: "text",
+      pricing_type: "standard",
+      input_token_price: 0.1,
+      output_token_price: 0.5,
+      provider: "Anthropic"
+    },
+    {
       model_name: "gpt-6.3-astra",
       model_type: "text",
       pricing_type: "standard",
@@ -3671,9 +3679,16 @@ var TERRA_MODEL = "gpt-6.1-terra";
 var GEMMA_MODEL = "gapgpt-gemma-26b-a4b";
 var DEEPSEEK_FLASH_MODEL = "gapgpt/deepseek-v4.1-flash";
 var ASTRA_MODEL = "gpt-6.3-astra";
-var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([GEMMA_MODEL, DEEPSEEK_FLASH_MODEL, ASTRA_MODEL]);
+var HAIKU_MODEL = "claude-haiku-5-5";
+var GAPGPT_TEXT_ONLY_MODELS = /* @__PURE__ */ new Set([
+  GEMMA_MODEL,
+  DEEPSEEK_FLASH_MODEL,
+  ASTRA_MODEL,
+  HAIKU_MODEL
+]);
 var GAPGPT_CHAT_MODELS = /* @__PURE__ */ new Map([
   [LUNA_MODEL, LUNA_MODEL],
+  [HAIKU_MODEL, HAIKU_MODEL],
   ["gpt-6-1-terra", TERRA_MODEL],
   ["gpt-6-2-sol", "gpt-6.2-sol"],
   ["gpt-6-3-astra", ASTRA_MODEL],

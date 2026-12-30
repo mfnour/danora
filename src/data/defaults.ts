@@ -137,7 +137,7 @@ export const AI_MODELS: AIModelConfig[] = [
   },
   {
     id: 'claude-haiku-5-5',
-    apiModel: 'gemini-3.5-flash-lite',
+    apiModel: 'claude-haiku-5-5',
     name: 'Claude-Haiku-5-5',
     coreUseCase: 'خلاصه‌سازی و استخراج نکات',
     intelligenceLevel: 'خلاصه‌سازی ۱.۰',
