@@ -706,7 +706,7 @@ export function SubscriptionsView({
                   >
                     {enabledGateways.map((gw) => (
                       <option key={gw.id} value={gw.id}>
-                        {gw.name} {gw.sandbox ? '(محیط آزمایشی - فعال‌سازی آنی)' : '(آنلاین)'}
+                        {gw.name} {gw.sandbox ? '(محیط آزمایشی - فعال‌سازی آنی)' : '(ثبت سفارش برای تأیید مدیر)'}
                       </option>
                     ))}
                   </select>
@@ -757,7 +757,7 @@ export function SubscriptionsView({
                       ? 'ثبت پیش‌فاکتور (در انتظار تأیید مدیر)'
                       : submitting
                         ? 'در حال ثبت سفارش...'
-                        : 'ثبت سفارش و صدور فاکتور پرداخت'}
+                        : 'ثبت پیش‌فاکتور برای تأیید مدیر'}
                   </span>
                 </button>
               </div>

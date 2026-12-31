@@ -594,7 +594,7 @@ export interface UserServiceDesk {
 
 export interface CrossRefResult {
   raw: string;
-  status: 'verified' | 'not_found' | 'error';
+  status: 'verified' | 'candidate' | 'not_found' | 'error';
   doi?: string;
   title?: string;
   authors?: string[];

@@ -342,7 +342,11 @@ app.post('/api/account/purchases', requireAuth, (req: AuthenticatedRequest, res:
     return;
   }
 
-  const isInstantSandbox = wantSandboxComplete && gateway.sandbox;
+  if (wantSandboxComplete && (process.env.NODE_ENV === 'production' || !gateway.sandbox)) {
+    res.status(400).json({ error: 'فعال‌سازی آزمایشی در این محیط مجاز نیست.' });
+    return;
+  }
+  const isInstantSandbox = wantSandboxComplete;
   const result = recordPurchase({
     userId: user.id,
     userName: user.name,
@@ -737,7 +741,7 @@ app.post('/api/citations/verify', requireAuth, async (req: Request, res: Respons
 
       return {
         raw,
-        status: 'verified',
+        status: doi && String(item.DOI).toLowerCase() === doi.toLowerCase() ? 'verified' : 'candidate',
         doi: String(item.DOI),
         title,
         authors,

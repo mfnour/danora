@@ -795,7 +795,7 @@ export function buildUserServiceDesk(
     .map((g) => ({
       id: g.id,
       name: g.name,
-      sandbox: g.sandbox,
+      sandbox: g.sandbox && process.env.NODE_ENV !== 'production',
       minAmountToman: g.minAmountToman,
     }));
 

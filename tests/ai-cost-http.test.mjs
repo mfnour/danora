@@ -33,6 +33,18 @@ test('actual HTTP chat and assist reserve, settle, and reject over-budget; no re
   const studentLogin=await req('/api/auth/login','POST',{identifier:'coststudent',password:'student-isolated-pass'});
   const studentToken=(await studentLogin.json()).token;
   assert.ok(studentToken);
+  const desk = await (await req('/api/account/service-desk','GET',undefined,studentToken)).json();
+  const gateway = desk.enabledGateways[0];
+  assert.equal(gateway.sandbox, false);
+  const plan = desk.availablePlans.find(p => p.priceToman >= gateway.minAmountToman && p.priceToman > 0);
+  const order = { planId: plan.id, gatewayId: gateway.id };
+  const checkout = body => req('/api/account/purchases','POST',body,studentToken);
+  assert.equal((await checkout({ ...order, completeSandbox: true })).status, 400);
+  const invoice = await checkout(order);
+  assert.equal(invoice.status, 201);
+  assert.equal((await invoice.json()).purchase.status, 'pending');
+  const references = await req('/api/citations/verify','POST',{entries:['Unknown reference','10.1234/test']},studentToken);
+  assert.deepEqual((await references.json()).results.map(r => r.status), ['candidate','verified']);
   assert.equal((await req('/api/admin/ai-cost-policy','PUT',policy,studentToken)).status,403);
   assert.equal((await req('/api/article/chat','POST',{...msg,modelId:'gpt-6-3-astra'},studentToken)).status,403);
   assert.equal((await req('/api/admin/ai-cost-policy','PUT',{...policy,freeUserBudgetToman:0},token)).status,200);

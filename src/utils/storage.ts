@@ -77,30 +77,34 @@ export function loadAppState(): StoredAppState {
   }
 }
 
-export function saveAppState(state: StoredAppState): void {
-  try {
-    const lightChats = state.chats.slice(0, 60).map((chat) => ({
-      ...chat,
-      messages: chat.messages.slice(-80).map((m) => ({
-        ...m,
-        attachments: m.attachments?.map((a) => ({
-          id: a.id,
-          name: a.name,
-          mimeType: a.mimeType,
-          size: a.size,
-          kind: a.kind,
-          extractedText: a.extractedText ? a.extractedText.slice(0, 20000) : undefined,
-        })),
+export function workspaceSnapshot(state: StoredAppState): StoredAppState {
+  const lightChats = state.chats.map((chat) => ({
+    ...chat,
+    messages: chat.messages.map((m) => ({
+      ...m,
+      attachments: m.attachments?.map((a) => ({
+        id: a.id,
+        name: a.name,
+        mimeType: a.mimeType,
+        size: a.size,
+        kind: a.kind,
+        extractedText: a.extractedText ? a.extractedText.slice(0, 20000) : undefined,
       })),
-    }));
+    })),
+  }));
 
-    const payload: StoredAppState = {
-      ...state,
-      chats: lightChats,
-      usageLogs: state.usageLogs.slice(-300),
-    };
+  return {
+    ...state,
+    chats: lightChats,
+    usageLogs: state.usageLogs.slice(-300),
+  };
+}
+
+export function saveAppState(payload: StoredAppState): boolean {
+  try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    return true;
   } catch {
-    // Quota reached silently—keep running cleanly in memory
+    return false;
   }
 }

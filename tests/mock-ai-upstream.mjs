@@ -1,6 +1,10 @@
 // Test-only preload. All upstream requests are intercepted; no paid API or credentials are used.
 globalThis.fetch = async (input, init={}) => {
   const url=String(input);
+  if (url.startsWith('https://api.crossref.org/works')) {
+    const article = { DOI: '10.1234/test', title: ['A candidate article'] };
+    return Response.json({ message: url.includes('?') ? { items: [article] } : article });
+  }
   if (url==='https://api.wallex.ir/v1/markets') return new Response(JSON.stringify({
     success:true,result:{symbols:{USDTTMN:{symbol:'USDTTMN',baseAsset:'USDT',quoteAsset:'TMN',stats:{askPrice:'100000',bidPrice:'99999',lastPrice:'100000'}}}}
   }));

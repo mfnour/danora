@@ -84,7 +84,7 @@ export async function resolveModelTariff(policy: CostPolicy, model: string): Pro
   const tariff: ModelTariff = {
     inputTomanPerMillion: Math.max(Math.ceil(rate.inputUsd * exchangeToman), override?.inputTomanPerMillion ?? 0),
     outputTomanPerMillion: Math.max(Math.ceil(rate.outputUsd * exchangeToman), override?.outputTomanPerMillion ?? 0),
-    maxInputTokens: Math.min(policy.maxInputTokens, override?.maxInputTokens ?? policy.maxInputTokens),
+    maxInputTokens: Math.min(272_000, policy.maxInputTokens, override?.maxInputTokens ?? policy.maxInputTokens),
     maxOutputTokens: Math.min(policy.maxOutputTokens, override?.maxOutputTokens ?? policy.maxOutputTokens),
     imageInputTokensUpperBound: override?.imageInputTokensUpperBound,
     validUntil: new Date(Math.min(snapshot.fetchedAt + PRICE_TTL_MS, exchange.fetchedAt + FX_TTL_MS, override ? Date.parse(override.validUntil) : Infinity)).toISOString(),
@@ -135,6 +135,7 @@ export function estimateInputLimit(system: string, steps: Array<Record<string, u
       }
     }
   }
+  if (tokens > 272_000) throw new Error('برآورد ورودی از سقف تعرفه پایه (۲۷۲ هزار توکن) بیشتر است.');
   if (tokens > tariff.maxInputTokens) throw new Error('حجم ورودی از سقف امن این مدل بیشتر است؛ متن را به چند بخش تقسیم کنید.');
   return tokens;
 }

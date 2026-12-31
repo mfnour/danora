@@ -35,7 +35,7 @@ import {
   getBestAllowedModelId,
   resolveEffectiveUserSubscription,
 } from './utils/subscriptionAccess';
-import { getInitialAppState, loadAppState, saveAppState } from './utils/storage';
+import { getInitialAppState, loadAppState, saveAppState, workspaceSnapshot } from './utils/storage';
 import { authHeaders, clearAuthToken, setAuthToken } from './utils/authSession';
 import { Sidebar } from './components/Sidebar';
 import { ChatView } from './components/ChatView';
@@ -171,7 +171,7 @@ export default function App() {
   });
   const [serverUsage, setServerUsage] = useState<ServerUsageSummary | null>(null);
   const [usageRefreshing, setUsageRefreshing] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving'>('saved');
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'local' | 'error' | 'loadError'>('saving');
 
   const [artifact, setArtifact] = useState<{
     open: boolean;
@@ -187,6 +187,9 @@ export default function App() {
 
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const [saveAttempt, setSaveAttempt] = useState(0);
+  const writeQueue = useRef(Promise.resolve());
+  const loadGeneration = useRef(0);
   const syncedUserIdRef = useRef<string | null>(null);
 
   // Sync dark mode class on <html>
@@ -197,77 +200,65 @@ export default function App() {
   // Persist app state cleanly to local cache + debounced per-user server workspace sync
   useEffect(() => {
     if (!authUser || syncedUserIdRef.current !== authUser.id) return;
+    const payload = workspaceSnapshot(state);
+    const cached = saveAppState(payload);
     setSaveStatus('saving');
-    saveAppState(state);
-    const localTimer = window.setTimeout(() => setSaveStatus('saved'), 280);
-    const syncTimer = window.setTimeout(() => {
-      const lightChats = state.chats.slice(0, 60).map((chat) => ({
-        ...chat,
-        messages: chat.messages.slice(-80).map((m) => ({
-          ...m,
-          attachments: m.attachments?.map((a) => ({
-            id: a.id,
-            name: a.name,
-            mimeType: a.mimeType,
-            size: a.size,
-            kind: a.kind,
-            extractedText: a.extractedText ? a.extractedText.slice(0, 20000) : undefined,
-          })),
-        })),
-      }));
-      const payload: StoredAppState = {
-        ...state,
-        chats: lightChats,
-        usageLogs: state.usageLogs.slice(-300),
-      };
-      void fetch('/api/workspace', {
-        method: 'PUT',
-        headers: authHeaders({ 'Content-Type': 'application/json' }),
-        credentials: 'same-origin',
-        body: JSON.stringify({ state: payload }),
-      })
-        .then(() => setSaveStatus('saved'))
-        .catch(() => undefined);
+    let current = true;
+    const headers = authHeaders({ 'Content-Type': 'application/json' });
+    const timer = window.setTimeout(() => {
+      writeQueue.current = writeQueue.current.then(async () => {
+        if (!current) return;
+        try {
+          const res = await fetch('/api/workspace', {
+            method: 'PUT', headers, credentials: 'same-origin',
+            body: JSON.stringify({ state: payload }),
+          });
+          if (!res.ok) throw new Error('Workspace save failed');
+          if (current) setSaveStatus('saved');
+        } catch {
+          if (current) setSaveStatus(cached ? 'local' : 'error');
+        }
+      });
     }, 650);
-
     return () => {
-      window.clearTimeout(localTimer);
-      window.clearTimeout(syncTimer);
+      current = false;
+      window.clearTimeout(timer);
     };
-  }, [state, authUser]);
+  }, [state, authUser, saveAttempt]);
 
   const loadWorkspaceForUser = async (userId: string, token?: string) => {
+    const generation = ++loadGeneration.current;
+    setSaveStatus('saving');
     try {
       const headers = token ? { Authorization: `Bearer ${token}` } : authHeaders();
       const res = await fetch('/api/workspace', {
         headers,
         credentials: 'same-origin',
       });
-      if (res.ok) {
-        const data = (await res.json()) as { state?: Partial<StoredAppState> | null };
-        if (data.state && typeof data.state === 'object') {
-          const fallback = getInitialAppState();
-          setState({
-            chats: Array.isArray(data.state.chats) ? data.state.chats : fallback.chats,
-            activeChatId: data.state.activeChatId ?? null,
-            libraries: Array.isArray(data.state.libraries) ? data.state.libraries : fallback.libraries,
-            journals: Array.isArray(data.state.journals) ? data.state.journals : fallback.journals,
-            formats: Array.isArray(data.state.formats) ? data.state.formats : fallback.formats,
-            levels: Array.isArray(data.state.levels) ? data.state.levels : fallback.levels,
-            articleTypes: Array.isArray(data.state.articleTypes) ? data.state.articleTypes : fallback.articleTypes,
-            skills: Array.isArray(data.state.skills) ? data.state.skills : fallback.skills,
-            usageLogs: Array.isArray(data.state.usageLogs) ? data.state.usageLogs : [],
-            usageSettings: data.state.usageSettings || fallback.usageSettings,
-            theme: data.state.theme === 'dark' ? 'dark' : 'light',
-          });
-        } else {
-          setState(getInitialAppState());
-        }
+      if (!res.ok) throw new Error('Workspace load failed');
+      const data = (await res.json()) as { state?: Partial<StoredAppState> | null };
+      if (generation !== loadGeneration.current) return;
+      syncedUserIdRef.current = userId;
+      if (data.state && typeof data.state === 'object') {
+        const fallback = getInitialAppState();
+        setState({
+          chats: Array.isArray(data.state.chats) ? data.state.chats : fallback.chats,
+          activeChatId: data.state.activeChatId ?? null,
+          libraries: Array.isArray(data.state.libraries) ? data.state.libraries : fallback.libraries,
+          journals: Array.isArray(data.state.journals) ? data.state.journals : fallback.journals,
+          formats: Array.isArray(data.state.formats) ? data.state.formats : fallback.formats,
+          levels: Array.isArray(data.state.levels) ? data.state.levels : fallback.levels,
+          articleTypes: Array.isArray(data.state.articleTypes) ? data.state.articleTypes : fallback.articleTypes,
+          skills: Array.isArray(data.state.skills) ? data.state.skills : fallback.skills,
+          usageLogs: Array.isArray(data.state.usageLogs) ? data.state.usageLogs : [],
+          usageSettings: data.state.usageSettings || fallback.usageSettings,
+          theme: data.state.theme === 'dark' ? 'dark' : 'light',
+        });
+      } else {
+        setState(getInitialAppState());
       }
     } catch {
-      setState(getInitialAppState());
-    } finally {
-      syncedUserIdRef.current = userId;
+      if (generation === loadGeneration.current) setSaveStatus('loadError');
     }
   };
 
@@ -406,6 +397,7 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    loadGeneration.current++;
     abortRef.current?.abort();
     try {
       await fetch('/api/auth/logout', {
@@ -974,6 +966,15 @@ export default function App() {
     );
   }
 
+  if (authUser && syncedUserIdRef.current !== authUser.id) {
+    return <div dir="rtl" className="grid min-h-screen place-content-center gap-3 text-center">
+      {saveStatus === 'loadError' ? <>
+        <p>فضای کاری از سرور دریافت نشد.</p>
+        <button onClick={() => void loadWorkspaceForUser(authUser.id)}>تلاش دوباره</button>
+      </> : <p>در حال دریافت فضای کاری…</p>}
+    </div>;
+  }
+
   if (!authUser) {
     return (
       <LoginView
@@ -1192,7 +1193,10 @@ export default function App() {
                 </button>
               )}
               <span className="text-[11.5px] font-medium text-[#7B7491] whitespace-nowrap dark:text-[#9890AE]">
-                {saveStatus === 'saving' ? 'در حال ذخیره...' : 'ذخیره شد'}
+                {saveStatus === 'saved' ? 'با سرور همگام شد' : saveStatus === 'local' ? 'فقط روی دستگاه ذخیره شد' : saveStatus === 'error' ? 'ذخیره ناموفق بود' : 'در حال ذخیره…'}
+                {(saveStatus === 'local' || saveStatus === 'error') && (
+                  <button className="ms-2 underline" onClick={() => setSaveAttempt(n => n + 1)}>تلاش دوباره</button>
+                )}
               </span>
               <button
                 type="button"

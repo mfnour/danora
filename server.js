@@ -2683,7 +2683,7 @@ function buildUserServiceDesk(userId, now = /* @__PURE__ */ new Date()) {
   const enabledGateways = getPaymentGatewaysPublic().filter((g) => g.enabled).map((g) => ({
     id: g.id,
     name: g.name,
-    sandbox: g.sandbox,
+    sandbox: g.sandbox && process.env.NODE_ENV !== "production",
     minAmountToman: g.minAmountToman
   }));
   return {
@@ -3306,7 +3306,7 @@ async function resolveModelTariff(policy, model) {
   const tariff = {
     inputTomanPerMillion: Math.max(Math.ceil(rate.inputUsd * exchangeToman), override?.inputTomanPerMillion ?? 0),
     outputTomanPerMillion: Math.max(Math.ceil(rate.outputUsd * exchangeToman), override?.outputTomanPerMillion ?? 0),
-    maxInputTokens: Math.min(policy.maxInputTokens, override?.maxInputTokens ?? policy.maxInputTokens),
+    maxInputTokens: Math.min(272e3, policy.maxInputTokens, override?.maxInputTokens ?? policy.maxInputTokens),
     maxOutputTokens: Math.min(policy.maxOutputTokens, override?.maxOutputTokens ?? policy.maxOutputTokens),
     imageInputTokensUpperBound: override?.imageInputTokensUpperBound,
     validUntil: new Date(Math.min(snapshot.fetchedAt + PRICE_TTL_MS, exchange.fetchedAt + FX_TTL_MS, override ? Date.parse(override.validUntil) : Infinity)).toISOString(),
@@ -3352,6 +3352,7 @@ function estimateInputLimit(system, steps, tariff) {
       }
     }
   }
+  if (tokens > 272e3) throw new Error("\u0628\u0631\u0622\u0648\u0631\u062F \u0648\u0631\u0648\u062F\u06CC \u0627\u0632 \u0633\u0642\u0641 \u062A\u0639\u0631\u0641\u0647 \u067E\u0627\u06CC\u0647 (\u06F2\u06F7\u06F2 \u0647\u0632\u0627\u0631 \u062A\u0648\u06A9\u0646) \u0628\u06CC\u0634\u062A\u0631 \u0627\u0633\u062A.");
   if (tokens > tariff.maxInputTokens) throw new Error("\u062D\u062C\u0645 \u0648\u0631\u0648\u062F\u06CC \u0627\u0632 \u0633\u0642\u0641 \u0627\u0645\u0646 \u0627\u06CC\u0646 \u0645\u062F\u0644 \u0628\u06CC\u0634\u062A\u0631 \u0627\u0633\u062A\u061B \u0645\u062A\u0646 \u0631\u0627 \u0628\u0647 \u0686\u0646\u062F \u0628\u062E\u0634 \u062A\u0642\u0633\u06CC\u0645 \u06A9\u0646\u06CC\u062F.");
   return tokens;
 }
@@ -3777,7 +3778,11 @@ app.post("/api/account/purchases", requireAuth, (req, res) => {
     });
     return;
   }
-  const isInstantSandbox = wantSandboxComplete && gateway.sandbox;
+  if (wantSandboxComplete && (process.env.NODE_ENV === "production" || !gateway.sandbox)) {
+    res.status(400).json({ error: "\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u0622\u0632\u0645\u0627\u06CC\u0634\u06CC \u062F\u0631 \u0627\u06CC\u0646 \u0645\u062D\u06CC\u0637 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
+    return;
+  }
+  const isInstantSandbox = wantSandboxComplete;
   const result = recordPurchase({
     userId: user.id,
     userName: user.name,
@@ -4097,7 +4102,7 @@ app.post("/api/citations/verify", requireAuth, async (req, res) => {
       const journalArr = item["container-title"];
       return {
         raw,
-        status: "verified",
+        status: doi && String(item.DOI).toLowerCase() === doi.toLowerCase() ? "verified" : "candidate",
         doi: String(item.DOI),
         title,
         authors,

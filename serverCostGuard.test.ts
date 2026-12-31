@@ -109,3 +109,9 @@ test('expired public rate cache refuses new model requests when FX feed is unava
   await assert.rejects(()=>resolveModelTariff({...policy,models:{}},'text'));
  }finally{globalThis.fetch=originalFetch;Date.now=originalNow;}
 });
+
+test('flat-rate reservation stops at the long-context boundary', () => {
+  const tariff = { ...rate, maxInputTokens: 400_000 };
+  assert.equal(estimateInputLimit('a'.repeat(272_000 - 128), [], tariff), 272_000);
+  assert.throws(() => estimateInputLimit('a'.repeat(272_001 - 128), [], tariff));
+});

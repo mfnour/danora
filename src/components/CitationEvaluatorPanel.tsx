@@ -495,6 +495,7 @@ export function CitationEvaluatorPanel({
                             </span>
                           );
                         }
+                        if (cr.status === 'candidate') return <span className="text-amber-700 dark:text-amber-300">تطبیق احتمالی؛ مشخصات منبع را بررسی کنید</span>;
                         if (cr.status === 'not_found') {
                           return (
                             <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
@@ -519,7 +520,7 @@ export function CitationEvaluatorPanel({
                     >
                       {entry.raw}
                     </p>
-                    {crossRefMap[entry.index - 1]?.status === 'verified' && (
+                    {crossRefMap[entry.index - 1]?.doi && (
                       <div
                         dir="ltr"
                         className="mt-2 rounded-lg border border-emerald-200/70 bg-emerald-50/50 px-3 py-2 text-left text-[11.5px] leading-5 text-emerald-950 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-200"

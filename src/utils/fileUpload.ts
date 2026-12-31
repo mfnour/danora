@@ -26,9 +26,12 @@ export async function processUploadedFile(file: File): Promise<ChatAttachment> {
   const name = file.name;
   const lower = name.toLowerCase();
   const mime = (file.type || '').toLowerCase();
+  if (mime === 'application/pdf' || lower.endsWith('.pdf')) {
+    throw new Error('ارسال مستقیم PDF پشتیبانی نمی‌شود. متن PDF را در پیام قرار دهید.');
+  }
   const { base64, dataUrl } = await fileToBase64(file);
 
-  // Image files -> send directly to Gemini multimodal
+  // Image files -> send directly to the selected multimodal model
   if (
     mime.startsWith('image/') ||
     /\.(png|jpe?g|webp|gif)$/.test(lower)
@@ -50,18 +53,6 @@ export async function processUploadedFile(file: File): Promise<ChatAttachment> {
       kind: 'image',
       data: base64,
       previewUrl: dataUrl,
-    };
-  }
-
-  // PDF files -> send directly to Gemini Interactions API as document block
-  if (mime === 'application/pdf' || lower.endsWith('.pdf')) {
-    return {
-      id: createId('att'),
-      name,
-      mimeType: 'application/pdf',
-      size: file.size,
-      kind: 'pdf',
-      data: base64,
     };
   }
 
