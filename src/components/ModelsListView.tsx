@@ -19,6 +19,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { AppView, AuthUser } from '../types';
+import { AI_MODELS } from '../data/defaults';
 import { formatPersianNumber } from '../utils/articleLogic';
 
 interface ModelsListViewProps {
@@ -31,10 +32,10 @@ interface GapGptModelPricing {
   model_name: string;
   model_type: string;
   pricing_type: string;
-  input_token_price: number | null;
-  output_token_price: number | null;
-  cached_input_price: number | null;
   provider: string;
+  inputTomanPerMillion?: number | null;
+  outputTomanPerMillion?: number | null;
+  inputTaxToman?: number | null; outputTaxToman?: number | null;
   uptime?: {
     ratio: number;
     days?: Array<{ date: string; ratio: number }>;
@@ -55,6 +56,10 @@ export function ModelsListView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastSynced, setLastSynced] = useState<string>('');
+  const [exchange, setExchange] = useState<{ buyToman: number; fetchedAt: number } | null>(null);
+  const [budgetConfigured, setBudgetConfigured] = useState(false);
+  const priceLabel = (value: number | null | undefined) => typeof value === 'number' && Number.isFinite(value) ? `${formatPersianNumber(value)} تومان` : 'نامشخص';
+  const selectedModelId = (name: string) => AI_MODELS.find(m => m.apiModel === name)?.id;
 
   const [search, setSearch] = useState('');
   const [selectedProvider, setSelectedProvider] = useState<string>('all');
@@ -62,24 +67,28 @@ export function ModelsListView({
   const [layoutMode, setLayoutMode] = useState<'grid' | 'rows' | 'table'>('grid');
   const [onlyStable, setOnlyStable] = useState(false);
 
-  const fetchPricing = async () => {
-    setLoading(true);
+  const fetchPricing = async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     setError(null);
     try {
       const res = await fetch('/api/models/pricing', { cache: 'no-store' });
       if (res.ok) {
-        const json = (await res.json()) as { data?: GapGptModelPricing[] };
+        const json = (await res.json()) as { data?: GapGptModelPricing[]; exchange?: typeof exchange; budgetConfigured?: boolean };
         if (Array.isArray(json.data)) {
           setModels(json.data);
+          setExchange(json.exchange ?? null);
+          setBudgetConfigured(Boolean(json.budgetConfigured));
           setLastSynced(new Date().toLocaleTimeString('fa-IR'));
         } else {
           setModels([]);
         }
       } else {
-        setError('خطا در دریافت اطلاعات پایداری و قیمت‌گذاری از سرور.');
+        setError('تعرفه یا نرخ تتر تازه در دسترس نیست؛ قیمت قبلی برای مصرف قابل اتکا نیست.');
+        setExchange(null); setModels([]);
       }
     } catch {
-      setError('خطای ارتباط با سرور یا سرویس GapGPT.');
+      setError('خطای ارتباط با سرور یا سرویس قیمت‌گذاری.');
+      setExchange(null); setModels([]);
     } finally {
       setLoading(false);
     }
@@ -87,6 +96,8 @@ export function ModelsListView({
 
   useEffect(() => {
     void fetchPricing();
+    const interval = window.setInterval(() => void fetchPricing(false), 30_000);
+    return () => window.clearInterval(interval);
   }, []);
 
   const providers = useMemo(() => {
@@ -123,13 +134,13 @@ export function ModelsListView({
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[12px] font-semibold text-violet-200 backdrop-blur-md">
               <Server className="h-3.5 w-3.5 text-violet-300" />
-              <span>همگام‌سازی روزانه از داده‌های جامع GapGPT</span>
+              <span>تعرفه رسمی GapGPT و نرخ تتر با به‌روزرسانی ۳۰ ثانیه‌ای</span>
             </div>
             <h1 className="text-[24px] font-bold tracking-tight sm:text-[28px]">
               مرکز کنترل و فهرست جامع مدل‌های هوش مصنوعی
             </h1>
             <p className="max-w-[720px] text-[13.5px] leading-relaxed text-violet-100/80">
-              مشاهده آنی پایداری (Uptime)، نرخ مصرف توکن (ورودی و خروجی)، تاخیر پاسخ (TTFT) و مدل مادر/ارائه‌دهنده تمام ۱۱۷ مدل فعال پلتفرم با قابلیت انتخاب سریع و فیلتر پیشرفته.
+              قیمت نهایی ورودی و خروجی هر یک میلیون توکن به تومان، شامل مالیات ۱۰٪، بر اساس نرخ خرید تتر. مبلغ مصرف طبق توکن گزارش‌شده و تعرفه زمان ارسال محاسبه می‌شود.
             </p>
           </div>
 
@@ -141,7 +152,7 @@ export function ModelsListView({
               className="inline-flex items-center gap-2 rounded-2xl bg-white/15 px-4 py-3 text-[13px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/25 disabled:opacity-50"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-              <span>به‌روزرسانی آنی ({lastSynced || 'هم‌اکنون'})</span>
+              <span>به‌روزرسانی ({lastSynced || 'هم‌اکنون'})</span>
             </button>
             <button
               type="button"
@@ -155,6 +166,11 @@ export function ModelsListView({
         </div>
       </section>
 
+      {exchange && <div className="mt-4 rounded-xl border border-[#E5E0F0] bg-white p-4 text-sm dark:bg-[#171422]">
+        نرخ خرید تتر: <b>{formatPersianNumber(exchange.buyToman)} تومان</b>
+        <span className="mr-2 text-xs text-[#736B88]">والکس · {new Date(exchange.fetchedAt).toLocaleTimeString('fa-IR')}</span>
+        {!budgetConfigured && <p className="mt-2 text-amber-700">قیمت‌ها صرفاً پیش‌نمایش‌اند؛ مدیر هنوز سیاست بودجه را فعال نکرده است.</p>}
+      </div>}
       {/* Filter & Layout Toolbar */}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E0F0] bg-white p-4 shadow-sm dark:border-[#2C273F] dark:bg-[#171422]">
         <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
@@ -307,15 +323,17 @@ export function ModelsListView({
 
                     <div className="mt-3 space-y-1.5 border-t border-[#F2EEF9] pt-3 text-[12px] tabular-nums dark:border-[#252036]">
                       <div className="flex items-center justify-between text-[#605877] dark:text-[#A49DB8]">
-                        <span>قیمت توکن ورودی:</span>
+                        <span>ورودی (هر میلیون توکن):</span>
                         <span className="font-semibold text-[#1A1626] dark:text-[#F4F2FA]">
-                          {m.input_token_price !== null ? `${formatPersianNumber(m.input_token_price)} واحد` : 'نامشخص'}
+                          {priceLabel(m.inputTomanPerMillion)}
+                          {m.inputTaxToman != null && <small className="block text-[10px] font-normal">مالیات: {priceLabel(m.inputTaxToman)}</small>}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-[#605877] dark:text-[#A49DB8]">
-                        <span>قیمت توکن خروجی:</span>
+                        <span>خروجی (هر میلیون توکن):</span>
                         <span className="font-semibold text-[#1A1626] dark:text-[#F4F2FA]">
-                          {m.output_token_price !== null ? `${formatPersianNumber(m.output_token_price)} واحد` : 'نامشخص'}
+                          {priceLabel(m.outputTomanPerMillion)}
+                          {m.outputTaxToman != null && <small className="block text-[10px] font-normal">مالیات: {priceLabel(m.outputTaxToman)}</small>}
                         </span>
                       </div>
                       {m.ttft?.p50 !== undefined && (
@@ -332,7 +350,8 @@ export function ModelsListView({
                   <div className="mt-4 pt-2 border-t border-[#F2EEF9] dark:border-[#252036]">
                     <button
                       type="button"
-                      onClick={() => onSelectModelForChat(m.model_name)}
+                      disabled={!selectedModelId(m.model_name) || !budgetConfigured || m.inputTomanPerMillion == null || m.outputTomanPerMillion == null}
+                      onClick={() => { const id = selectedModelId(m.model_name); if (id) onSelectModelForChat(id); }}
                       className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-[#DCD6EA] bg-[#FAF8FE] text-[12px] font-semibold text-[#4C1D95] transition-colors hover:border-[#C4B5FD] hover:bg-[#F3EFFD] dark:border-[#342E4B] dark:bg-[#1E1A2D] dark:text-[#DDD6FE]"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
@@ -377,9 +396,9 @@ export function ModelsListView({
                     <div className="mt-0.5 flex flex-wrap items-center gap-3 text-[12px] text-[#736B88] dark:text-[#9D95B4]">
                       <span>نوع: {m.model_type}</span>
                       <span>·</span>
-                      <span className="tabular-nums">ورودی: {m.input_token_price ?? '-'}</span>
+                      <span className="tabular-nums">ورودی: {priceLabel(m.inputTomanPerMillion)} (مالیات: {priceLabel(m.inputTaxToman)})</span>
                       <span>·</span>
-                      <span className="tabular-nums">خروجی: {m.output_token_price ?? '-'}</span>
+                      <span className="tabular-nums">خروجی: {priceLabel(m.outputTomanPerMillion)} (مالیات: {priceLabel(m.outputTaxToman)})</span>
                     </div>
                   </div>
                 </div>
@@ -390,7 +409,8 @@ export function ModelsListView({
                   </span>
                   <button
                     type="button"
-                    onClick={() => onSelectModelForChat(m.model_name)}
+                    disabled={!selectedModelId(m.model_name) || !budgetConfigured || m.inputTomanPerMillion == null || m.outputTomanPerMillion == null}
+                      onClick={() => { const id = selectedModelId(m.model_name); if (id) onSelectModelForChat(id); }}
                     className="rounded-xl bg-[#6D28D9] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#5B21B6] dark:bg-[#7C3AED]"
                   >
                     انتخاب مدل
@@ -437,10 +457,10 @@ export function ModelsListView({
                         {m.model_type}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap tabular-nums text-[#3B344F] dark:text-[#DFDBF0]">
-                        {m.input_token_price ?? '-'}
+                        {priceLabel(m.inputTomanPerMillion)}<small className="block">مالیات: {priceLabel(m.inputTaxToman)}</small>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap tabular-nums text-[#3B344F] dark:text-[#DFDBF0]">
-                        {m.output_token_price ?? '-'}
+                        {priceLabel(m.outputTomanPerMillion)}<small className="block">مالیات: {priceLabel(m.outputTaxToman)}</small>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap tabular-nums font-medium text-emerald-700 dark:text-emerald-400">
                         {formatPersianNumber(uptimePct)}٪
@@ -448,7 +468,8 @@ export function ModelsListView({
                       <td className="px-4 py-3 text-left whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => onSelectModelForChat(m.model_name)}
+                          disabled={!selectedModelId(m.model_name) || !budgetConfigured || m.inputTomanPerMillion == null || m.outputTomanPerMillion == null}
+                      onClick={() => { const id = selectedModelId(m.model_name); if (id) onSelectModelForChat(id); }}
                           className="rounded-lg border border-[#D7CBF9] bg-[#F5F1FE] px-3 py-1.5 text-[11.5px] font-medium text-[#5B21B6] hover:bg-[#EAE1FC] dark:border-[#4F3991] dark:bg-[#281F44] dark:text-[#DDD6FE]"
                         >
                           انتخاب

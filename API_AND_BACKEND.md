@@ -59,7 +59,7 @@
 
 | متد | مسیر | سطح دسترسی | توضیحات و منطق |
 | :---: | --- | :---: | --- |
-| `GET` | `/api/models/pricing` | عمومی | دریافت وضعیت زنده پایداری و تعرفه مدل‌های هوش مصنوعی؛ دارای **کش ۲۴ ساعته** سمت سرور جهت پایداری بالا |
+| `GET` | `/api/models/pricing` | عمومی | دریافت وضعیت زنده پایداری و تعرفه مدل‌های هوش مصنوعی؛ نرخ نهایی تومانی؛ کش تعرفه رسمی ۶۰ ثانیه و نرخ تتر ۳۰ ثانیه؛ بدون fallback ساختگی |
 | `POST` | `/api/citations/verify` | لاگین‌شده | استعلام صحت شناسه‌های DOI و انطباق با پایگاه رسمی CrossRef بدون ارسال متن کامل مقاله |
 | `POST` | `/api/files/parse` | لاگین‌شده | استخراج امن متن از فایل‌های بارگذاری‌شده Word (`.docx`)، Excel (`.xlsx`) و متنی |
 | `GET` | `/api/usage` | لاگین‌شده | استعلام وضعیت مصرف امروز، سقف توکن/درخواست، زمان بازنشانی و تاریخچه مصرف |
@@ -109,3 +109,8 @@
 ```bash
 npx --yes tsx --test serverAdminMetrics.test.ts serverAdminStore.test.ts serverServiceDesk.test.ts
 ```
+
+
+## کنترل مالی مسیرهای هزینه‌دار
+
+همه درخواست‌های چت و `/api/article/assist` پیش از فراخوانی GapGPT با `serverCostGuard.ts` رزرو می‌شوند. `serverGapPricing.ts` و `serverExchangeRate.ts` نرخ معتبر را دریافت می‌کنند. `GET /api/models/quote` نرخ مجاز مدل، `GET /api/usage/ai-budget` ماندهٔ بودجه حساب، و `GET /api/admin/ai-costs` و `PUT /api/admin/ai-cost-policy` سیاست مدیر را عرضه می‌کنند. سقف خروجی و usage نهایی provider برای تسویه لحاظ می‌شود. برای جزئیات رهگیری، خطا، قفل دفتر و شرایط فعال‌سازی، [AI_COST_POLICY.md](AI_COST_POLICY.md) را ببینید.

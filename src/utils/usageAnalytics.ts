@@ -480,6 +480,9 @@ export function formatUsageCsv(logs: UsageLogEntry[], models: AIModelConfig[]): 
     'توکن خروجی',
     'جمع توکن',
     'واحد سهمیه',
+    'مصرف تومانی شامل مالیات',
+    'مالیات (تومان)',
+    'روش تسویه',
     'وضعیت',
     'زمان (ISO)',
   ];
@@ -503,6 +506,9 @@ export function formatUsageCsv(logs: UsageLogEntry[], models: AIModelConfig[]): 
       escapeCsvCell(out),
       escapeCsvCell(inp + out),
       escapeCsvCell(log.quotaUnits || 0),
+      escapeCsvCell(log.customerCostToman ?? ''),
+      escapeCsvCell(log.customerTaxToman ?? ''),
+      escapeCsvCell(log.accounting ?? ''),
       escapeCsvCell(statusText),
       escapeCsvCell(log.timestamp),
     ].join(',');

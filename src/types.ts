@@ -233,6 +233,9 @@ export interface UsageLogEntry {
   inputTokens: number;
   outputTokens: number;
   quotaUnits: number;
+  customerCostToman?: number;
+  customerTaxToman?: number;
+  accounting?: 'reported' | 'unreported' | 'reserved';
   status?: 'completed' | 'reserved' | 'aborted' | 'error';
 }
 
@@ -242,6 +245,7 @@ export interface UsageSettings {
 }
 
 export interface ServerUsageSummary {
+  aiBudget?: { configured: boolean; budgetToman?: number; spentOrReservedToman?: number; remainingToman?: number; windowDays?: number; unreportedCount?: number };
   adminTokenLimit: number;
   adminRequestLimit: number;
   todayTokens: number;

@@ -551,6 +551,9 @@ export default function App() {
       systemInstruction + historyMessages.map((m) => m.content).join('\n'),
     );
     let outputTokens = 0;
+    let accounting: UsageLogEntry['accounting'];
+    let customerCostToman: number | undefined;
+    let customerTaxToman: number | undefined;
 
     try {
       const response = await fetch('/api/article/chat', {
@@ -609,7 +612,7 @@ export default function App() {
             type?: string;
             text?: string;
             error?: string;
-            usage?: { inputTokens?: number; outputTokens?: number };
+            usage?: { inputTokens?: number; outputTokens?: number; accounting?: UsageLogEntry['accounting']; chargedToman?: number; taxToman?: number };
           };
           try {
             evt = JSON.parse(jsonStr);
@@ -633,15 +636,18 @@ export default function App() {
               ),
             }));
           } else if (evt.type === 'done' && evt.usage) {
-            inputTokens = evt.usage.inputTokens || inputTokens;
-            outputTokens = evt.usage.outputTokens || estimateTokens(accumulated);
+            inputTokens = evt.usage.inputTokens ?? inputTokens;
+            outputTokens = evt.usage.outputTokens ?? estimateTokens(accumulated);
+            accounting = evt.usage.accounting;
+            customerCostToman = evt.usage.chargedToman;
+            customerTaxToman = evt.usage.taxToman;
           } else if (evt.type === 'error') {
             throw new Error(evt.error || 'خطای نامشخص در تولید پاسخ.');
           }
         }
       }
 
-      if (!outputTokens && accumulated) {
+      if (!outputTokens && accumulated && !accounting) {
         outputTokens = estimateTokens(accumulated);
       }
 
@@ -654,6 +660,7 @@ export default function App() {
         inputTokens,
         outputTokens,
         quotaUnits: (inputTokens + outputTokens) * modelCfg.quotaMultiplier,
+        accounting, customerCostToman, customerTaxToman,
       };
       setState((prev) => ({
         ...prev,

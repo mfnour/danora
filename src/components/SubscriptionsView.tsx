@@ -287,7 +287,7 @@ export function SubscriptionsView({
                 : 'تعرفه‌های پیشنهادی متناسب با حساب دانشجویی'}
           </h2>
           <p className="mt-0.5 text-[12px] text-[#736B88] dark:text-[#9D95B4]">
-            نوع مدل‌های هوش مصنوعی، سهمیه روزانه و ظرفیت کتابخانه‌ها در هر سطح به‌طور خودکار در پنل چت اعمال می‌شود.
+            سهمیه روزانه توکن حداکثر نظری است؛ سقف هزینه هوش مصنوعی در بازه ۳۰ روزه نیز بر اساس نرخ زنده تتر، تعرفه مدل و بودجه پلن اعمال می‌شود. قیمت اشتراک ثابت است و تعداد واقعی توکن به مدل و نوع درخواست بستگی دارد.
           </p>
         </div>
 
@@ -419,7 +419,7 @@ export function SubscriptionsView({
                   {/* Concrete Numeric Specs */}
                   <dl className="mt-3.5 space-y-1.5 text-[12px] tabular-nums">
                     <div className="flex items-center justify-between gap-2">
-                      <dt className="text-[#78708D] dark:text-[#9D95B4]">سهمیه توکن روزانه</dt>
+                      <dt className="text-[#78708D] dark:text-[#9D95B4]">حداکثر توکن روزانه (مشروط به بودجه)</dt>
                       <dd className="font-semibold text-[#1A1626] dark:text-[#F4F2FA]">
                         {formatPersianNumber(plan.dailyTokenLimit)} توکن
                       </dd>

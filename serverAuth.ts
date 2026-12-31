@@ -645,7 +645,7 @@ function maskNationalId(raw: string): string {
   return `${'*'.repeat(Math.max(4, clean.length - 4))}${clean.slice(-4)}`;
 }
 
-const LEGAL_VERSION = '1.0';
+const LEGAL_VERSION = '1.1';
 const authAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function checkRateLimit(req: Request, res: Response): boolean {
