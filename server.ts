@@ -43,6 +43,7 @@ import {
   deletePlanById,
   deleteUserAlertRule,
   GAPGPT_BASE_URL,
+  isSupportedGapUrl,
   getActiveAlertsForUser,
   getGapGptApiKey,
   getEffectiveModelMultiplier,
@@ -116,7 +117,9 @@ function sanitizeFileName(name: string): string {
 
 // Health check
 app.get('/api/health', (_req: Request, res: Response) => {
-  res.json({ ok: true, hasKey: Boolean(getGapGptApiKey()) });
+  const provider = readAdminConfig().providers.find(p => p.id === 'gapgpt');
+  const hasKey = Boolean(getGapGptApiKey());
+  res.json({ ok: true, hasKey, gapGptConfigured: Boolean(provider?.enabled && hasKey && isSupportedGapUrl(provider.baseUrl)) });
 });
 
 // Public platform config & active user alerts
@@ -154,7 +157,7 @@ app.get('/api/models/pricing', async (_req: Request, res: Response) => {
         inputTaxToman: input?.taxToman ?? null, outputTaxToman: output?.taxToman ?? null };
 
     });
-    res.json({ data, currency: 'USD', tokenUnit: 1000000, fetchedAt: new Date(snapshot.fetchedAt).toISOString(),
+    res.json({ data, currency: 'USD', tokenQuoteCurrency: 'TOMAN', tokenUnit: 1000000, fetchedAt: new Date(snapshot.fetchedAt).toISOString(),
       exchange: { buyToman: exchange.buyToman, lastToman: exchange.lastToman, fetchedAt: exchange.fetchedAt, source: exchange.source },
       budgetConfigured: Boolean(policy), taxPct: TAX_PERCENT });
   } catch {
@@ -228,7 +231,7 @@ app.get('/api/usage', requireAuth, (req: AuthenticatedRequest, res: Response) =>
     aiBudget = { configured: true, budgetToman, spentOrReservedToman: totals.userSpentToman,
       remainingToman: Math.max(0, budgetToman - totals.userSpentToman), windowDays: 30, unreportedCount: totals.unreportedUserCount };
   } catch { /* Other non-billable workspace features are still usable. */ }
-  res.json({ ...usage, aiBudget });
+  res.json({ ...usage, aiBudget, subscriptionSummary: user.subscriptionSummary ?? resolveUserSubscriptionSummary(user) });
 });
 app.get('/api/usage/ai-budget', requireAuth, (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -1096,8 +1099,7 @@ function requireGapGptKey(adminCfg: ReturnType<typeof readAdminConfig>, res: Res
     res.status(503).json({ error: 'کلید API درگاه GapGPT در پنل مدیریت تنظیم نشده است.' });
     return null;
   }
-  const configuredUrl = provider.baseUrl.replace(/\/+$/, '');
-  if (configuredUrl !== GAPGPT_BASE_URL && configuredUrl !== `${GAPGPT_BASE_URL}/chat/completions`) {
+  if (!isSupportedGapUrl(provider.baseUrl)) {
     res.status(503).json({ error: 'نشانی درگاه GapGPT باید https://api.gapgpt.ir/v1 باشد.' });
     return null;
   }

@@ -108,10 +108,10 @@ export function Sidebar({
   const subSummary = useMemo(() => resolveEffectiveUserSubscription(user), [user]);
   const localUsage = useMemo(() => computeUsageStats(usageLogs), [usageLogs]);
   const todayTokens = serverUsage ? serverUsage.todayTokens : localUsage.todayTokens;
-  const effectiveTokenLimit =
-    usageSettings.dailyTokenLimit > 0
-      ? usageSettings.dailyTokenLimit
-      : (serverUsage?.adminTokenLimit ?? subSummary.dailyTokenLimit ?? DEFAULT_ADMIN_TOKEN_LIMIT);
+  const accountTokenLimit = serverUsage?.adminTokenLimit ?? subSummary.dailyTokenLimit ?? DEFAULT_ADMIN_TOKEN_LIMIT;
+  const effectiveTokenLimit = usageSettings.dailyTokenLimit > 0
+    ? Math.min(usageSettings.dailyTokenLimit, accountTokenLimit)
+    : accountTokenLimit;
   const usagePct =
     effectiveTokenLimit > 0
       ? Math.min(100, Math.round((todayTokens / effectiveTokenLimit) * 100))

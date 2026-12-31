@@ -1168,6 +1168,11 @@ export function updatePurchaseStatus(
   return { ok: true, purchase: next };
 }
 
+export function isSupportedGapUrl(url: string): boolean {
+  const normalized = url.replace(/\/+$/, '');
+  return normalized === GAPGPT_BASE_URL || normalized === `${GAPGPT_BASE_URL}/chat/completions`;
+}
+
 export function updateChatApiProvider(
   providerId: ProviderId,
   patch: {
@@ -1191,6 +1196,9 @@ export function updateChatApiProvider(
   if (typeof patch.baseUrl === 'string') {
     const check = validateHttpsProviderUrl(patch.baseUrl);
     if (!check.ok) return { ok: false, error: check.error };
+    if (!isSupportedGapUrl(check.normalized)) {
+      return { ok: false, error: 'نشانی درگاه GapGPT باید https://api.gapgpt.ir/v1 باشد.' };
+    }
     nextBaseUrl = check.normalized;
   }
 

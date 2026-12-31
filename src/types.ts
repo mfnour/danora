@@ -1,3 +1,4 @@
+import type { EvaluationSettings } from './utils/evaluationConfig';
 export type AccountType = 'student' | 'researcher';
 
 export interface AcademicProfile {
@@ -190,6 +191,7 @@ export interface ChatAttachment {
 }
 
 export interface ChatMessage {
+  articleDraft?: { title: string; content: string };
   id: string;
   role: 'user' | 'assistant';
   content: string;
@@ -245,6 +247,7 @@ export interface UsageSettings {
 }
 
 export interface ServerUsageSummary {
+  subscriptionSummary?: AuthUserSubscriptionSummary;
   aiBudget?: { configured: boolean; budgetToman?: number; spentOrReservedToman?: number; remainingToman?: number; windowDays?: number; unreportedCount?: number };
   adminTokenLimit: number;
   adminRequestLimit: number;
@@ -548,6 +551,7 @@ export interface UserServiceDesk {
   vatPercentage: number;
   invoicePrefix: string;
   usage: {
+    warningThresholdPct: number;
     todayTokens: number;
     todayRequests: number;
     tokenLimit: number;
@@ -618,6 +622,7 @@ export interface ArticleComplianceResult {
 }
 
 export interface StoredAppState {
+  evaluationSettings: EvaluationSettings;
   chats: ChatSession[];
   activeChatId: string | null;
   libraries: Library[];

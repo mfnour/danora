@@ -47,8 +47,6 @@ import {
   getReportingGuidelineConfig,
   getResearchScopeConfig,
   getStrictnessConfig,
-  loadEvaluationSettings,
-  saveEvaluationSettings,
   summarizeEvaluationPromptContext,
   type EvaluationSettings,
   type ResearchScopeType,
@@ -100,6 +98,8 @@ function detectCitationStyle(citationStyleText?: string): CitationStyle {
 }
 
 interface AnalysisToolsViewProps {
+  evalSettings: EvaluationSettings;
+  updateEvalSettings: (next: EvaluationSettings) => void;
   mode: 'full' | 'compact';
   controlledText?: string;
   onApplyFixedText?: (fixed: string) => void;
@@ -111,6 +111,8 @@ interface AnalysisToolsViewProps {
 }
 
 export function AnalysisToolsView({
+  evalSettings,
+  updateEvalSettings,
   mode,
   controlledText,
   onApplyFixedText,
@@ -125,9 +127,6 @@ export function AnalysisToolsView({
   const [internalText, setInternalText] = useState('');
   const [selectedJournalId, setSelectedJournalId] = useState<string>(
     activeJournal?.id || journals[0]?.id || '',
-  );
-  const [evalSettings, setEvalSettings] = useState<EvaluationSettings>(() =>
-    loadEvaluationSettings(),
   );
   const [showSettingsModal, setShowSettingsModal] = useState(false);
 
@@ -150,11 +149,6 @@ export function AnalysisToolsView({
     } else {
       setInternalText(next);
     }
-  };
-
-  const updateEvalSettings = (next: EvaluationSettings) => {
-    setEvalSettings(next);
-    saveEvaluationSettings(next);
   };
 
   const activeScope = useMemo(

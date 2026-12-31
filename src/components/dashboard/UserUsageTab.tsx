@@ -31,7 +31,7 @@ export function UserUsageTab({ desk, onNavigateView }: UserUsageTabProps) {
           </div>
           <div className="mt-1 text-[11.5px] text-[#7D7692] tabular-nums dark:text-[#9089A8]">
             {formatPersianNumber(usage.todayRequests)} از {formatPersianNumber(usage.requestLimit)}{' '}
-            درخواست ({formatPersianNumber(tokenPct)}٪ سهمیه)
+            درخواست ({formatPersianNumber(reqPct)}٪ سهمیه)
           </div>
         </div>
 
@@ -81,7 +81,7 @@ export function UserUsageTab({ desk, onNavigateView }: UserUsageTabProps) {
           <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#EFEBF8] dark:bg-[#29233C]">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                tokenPct >= 90 ? 'bg-amber-500' : 'bg-[#6D28D9] dark:bg-[#8B5CF6]'
+                tokenPct >= usage.warningThresholdPct ? 'bg-amber-500' : 'bg-[#6D28D9] dark:bg-[#8B5CF6]'
               }`}
               style={{ width: `${tokenPct}%` }}
             />
@@ -107,7 +107,7 @@ export function UserUsageTab({ desk, onNavigateView }: UserUsageTabProps) {
           <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#EFEBF8] dark:bg-[#29233C]">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                reqPct >= 90 ? 'bg-amber-500' : 'bg-[#6D28D9] dark:bg-[#8B5CF6]'
+                reqPct >= usage.warningThresholdPct ? 'bg-amber-500' : 'bg-[#6D28D9] dark:bg-[#8B5CF6]'
               }`}
               style={{ width: `${reqPct}%` }}
             />

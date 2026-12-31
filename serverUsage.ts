@@ -807,6 +807,7 @@ export function buildUserServiceDesk(
     vatPercentage: adminConfig.platform.vatPercentage,
     invoicePrefix: adminConfig.platform.invoicePrefix,
     usage: {
+      warningThresholdPct: adminConfig.platform.quotaWarningThresholdPct,
       todayTokens,
       todayRequests,
       tokenLimit: limits.tokenLimit,

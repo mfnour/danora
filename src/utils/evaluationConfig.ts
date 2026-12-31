@@ -1083,12 +1083,3 @@ export function loadEvaluationSettings(): EvaluationSettings {
     return buildDefaultEvaluationSettings('isi_paper', 'strict');
   }
 }
-
-export function saveEvaluationSettings(settings: EvaluationSettings): void {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) return;
-    window.localStorage.setItem(EVALUATION_STORAGE_KEY, JSON.stringify(settings));
-  } catch {
-    // ignore storage quota errors
-  }
-}

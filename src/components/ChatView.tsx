@@ -80,7 +80,7 @@ interface ChatViewProps {
   onRegenerateLast: () => void;
   onEditUserMessage?: (messageId: string, newContent: string) => void;
   onBranchChat?: (upToMessageId: string) => void;
-  onOpenArtifact: (title: string, content: string) => void;
+  onOpenArtifact: (messageId: string) => void;
   onPrintPdf: (title: string, content: string) => void;
   onNavigateView: (view: 'journals' | 'skills' | 'libraries') => void;
   disabledModels?: ModelTierId[];
@@ -987,7 +987,7 @@ export function ChatView({
 
                       <button
                         type="button"
-                        onClick={() => onOpenArtifact(chat.title, msg.content)}
+                        onClick={() => onOpenArtifact(msg.id)}
                         className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-[#F1ECFC] hover:text-[#5B21B6] dark:hover:bg-[#241E38] dark:hover:text-[#DDD6FE]"
                       >
                         <PanelLeftOpen className="h-3.5 w-3.5" />

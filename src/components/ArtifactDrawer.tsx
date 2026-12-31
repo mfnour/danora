@@ -1,3 +1,4 @@
+import type { EvaluationSettings } from '../utils/evaluationConfig';
 import { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -41,6 +42,8 @@ import { AnalysisToolsView } from './AnalysisToolsView';
 import { DiffPreviewModal } from './DiffPreviewModal';
 
 interface ArtifactDrawerProps {
+  evalSettings: EvaluationSettings;
+  updateEvalSettings: (next: EvaluationSettings) => void;
   open: boolean;
   title: string;
   content: string;
@@ -59,6 +62,8 @@ interface ArtifactDrawerProps {
 }
 
 export function ArtifactDrawer({
+  evalSettings,
+  updateEvalSettings,
   open,
   title,
   content,
@@ -616,6 +621,8 @@ export function ArtifactDrawer({
           </div>
         ) : (
           <AnalysisToolsView
+            evalSettings={evalSettings}
+            updateEvalSettings={updateEvalSettings}
             mode="compact"
             controlledText={content}
             onApplyFixedText={onChangeContent}

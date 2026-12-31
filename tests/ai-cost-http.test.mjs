@@ -34,6 +34,32 @@ test('actual HTTP chat and assist reserve, settle, and reject over-budget; no re
   const studentToken=(await studentLogin.json()).token;
   assert.ok(studentToken);
   const desk = await (await req('/api/account/service-desk','GET',undefined,studentToken)).json();
+  const workspace = { chats: [{ id: 'chat-1', messages: [] }], libraries: [{ id: 'library-1' }, { id: 'library-2' }] };
+  const write = await req('/api/workspace', 'PUT', { state: workspace, baseUpdatedAt: null }, studentToken);
+  assert.equal(write.status, 200);
+  const { updatedAt } = await write.json();
+  assert.ok(updatedAt);
+  const stale = await req('/api/workspace', 'PUT', { state: {}, baseUpdatedAt: null }, studentToken);
+  assert.equal(stale.status, 409);
+  const restored = await (await req('/api/workspace', 'GET', undefined, studentToken)).json();
+  assert.deepEqual(restored, { state: workspace, updatedAt });
+  const adminWorkspace = await (await req('/api/workspace', 'GET', undefined, token)).json();
+  assert.equal(adminWorkspace.state, null);
+  const refreshedDesk = await (await req('/api/account/service-desk', 'GET', undefined, studentToken)).json();
+  const overview = await (await req('/api/admin/overview', 'GET', undefined, token)).json();
+  const row = overview.users.find(user => user.username === 'coststudent');
+  for (const stats of [row, refreshedDesk.operational]) {
+    assert.equal(stats.workspaceChatsCount, 1);
+    assert.equal(stats.workspaceLibrariesCount, 2);
+  }
+  assert.equal(refreshedDesk.usage.warningThresholdPct, overview.platform.quotaWarningThresholdPct);
+  const providerPath = '/api/admin/providers/gapgpt';
+  assert.equal((await req(providerPath, 'PUT', { baseUrl: 'https://example.org/v1' }, token)).status, 400);
+  for (const enabled of [false, true]) {
+    assert.equal((await req(providerPath, 'PUT', { enabled }, token)).status, 200);
+    const health = await (await req('/api/health')).json();
+    assert.equal(health.gapGptConfigured, enabled);
+  }
   const gateway = desk.enabledGateways[0];
   assert.equal(gateway.sandbox, false);
   const plan = desk.availablePlans.find(p => p.priceToman >= gateway.minAmountToman && p.priceToman > 0);

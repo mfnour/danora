@@ -35,7 +35,7 @@ import {
   getBestAllowedModelId,
   resolveEffectiveUserSubscription,
 } from './utils/subscriptionAccess';
-import { getInitialAppState, loadAppState, saveAppState, workspaceSnapshot } from './utils/storage';
+import { getInitialAppState, normalizeWorkspace, readWorkspaceDraft, saveWorkspaceDraft, clearWorkspaceDraft, workspaceSnapshot } from './utils/storage';
 import { authHeaders, clearAuthToken, setAuthToken } from './utils/authSession';
 import { Sidebar } from './components/Sidebar';
 import { ChatView } from './components/ChatView';
@@ -63,7 +63,7 @@ import {
 } from './utils/appRoutes';
 
 export default function App() {
-  const [state, setState] = useState<StoredAppState>(() => loadAppState());
+  const [state, setState] = useState<StoredAppState>(getInitialAppState);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [sessionChecking, setSessionChecking] = useState(true);
   const [hasUsers, setHasUsers] = useState<boolean | null>(null);
@@ -171,13 +171,9 @@ export default function App() {
   });
   const [serverUsage, setServerUsage] = useState<ServerUsageSummary | null>(null);
   const [usageRefreshing, setUsageRefreshing] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'local' | 'error' | 'loadError'>('saving');
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'local' | 'error' | 'conflict' | 'loadError'>('saving');
 
-  const [artifact, setArtifact] = useState<{
-    open: boolean;
-    title: string;
-    content: string;
-  }>({ open: false, title: '', content: '' });
+  const [artifact, setArtifact] = useState<{ open: boolean; messageId?: string; chatId?: string }>({ open: false });
 
   const [printPayload, setPrintPayload] = useState<{
     title: string;
@@ -188,6 +184,11 @@ export default function App() {
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const [saveAttempt, setSaveAttempt] = useState(0);
+  const workspaceRevision = useRef<string | null>(null);
+  const savedState = useRef<StoredAppState | null>(null);
+  const accountGeneration = useRef(0);
+  const usageRequest = useRef(0);
+  const configRequest = useRef(0);
   const writeQueue = useRef(Promise.resolve());
   const loadGeneration = useRef(0);
   const syncedUserIdRef = useRef<string | null>(null);
@@ -200,20 +201,32 @@ export default function App() {
   // Persist app state cleanly to local cache + debounced per-user server workspace sync
   useEffect(() => {
     if (!authUser || syncedUserIdRef.current !== authUser.id) return;
+    if (savedState.current === state) return;
+    const generation = loadGeneration.current;
     const payload = workspaceSnapshot(state);
-    const cached = saveAppState(payload);
+    let cached = saveWorkspaceDraft(authUser.id, payload, workspaceRevision.current);
     setSaveStatus('saving');
     let current = true;
     const headers = authHeaders({ 'Content-Type': 'application/json' });
     const timer = window.setTimeout(() => {
       writeQueue.current = writeQueue.current.then(async () => {
-        if (!current) return;
+        if (!current || generation !== loadGeneration.current) return;
+        cached = saveWorkspaceDraft(authUser.id, payload, workspaceRevision.current);
         try {
           const res = await fetch('/api/workspace', {
             method: 'PUT', headers, credentials: 'same-origin',
-            body: JSON.stringify({ state: payload }),
+            body: JSON.stringify({ state: payload, baseUpdatedAt: workspaceRevision.current }),
           });
+          if (res.status === 409) {
+            if (current) setSaveStatus('conflict');
+            return;
+          }
           if (!res.ok) throw new Error('Workspace save failed');
+          const { updatedAt } = await res.json();
+          clearWorkspaceDraft(authUser.id, cached);
+          if (generation !== loadGeneration.current) return;
+          workspaceRevision.current = updatedAt;
+          savedState.current = state;
           if (current) setSaveStatus('saved');
         } catch {
           if (current) setSaveStatus(cached ? 'local' : 'error');
@@ -224,7 +237,7 @@ export default function App() {
       current = false;
       window.clearTimeout(timer);
     };
-  }, [state, authUser, saveAttempt]);
+  }, [state, authUser?.id, saveAttempt]);
 
   const loadWorkspaceForUser = async (userId: string, token?: string) => {
     const generation = ++loadGeneration.current;
@@ -236,79 +249,72 @@ export default function App() {
         credentials: 'same-origin',
       });
       if (!res.ok) throw new Error('Workspace load failed');
-      const data = (await res.json()) as { state?: Partial<StoredAppState> | null };
+      const data = (await res.json()) as { updatedAt: string | null; state?: Partial<StoredAppState> | null };
       if (generation !== loadGeneration.current) return;
       syncedUserIdRef.current = userId;
-      if (data.state && typeof data.state === 'object') {
-        const fallback = getInitialAppState();
-        setState({
-          chats: Array.isArray(data.state.chats) ? data.state.chats : fallback.chats,
-          activeChatId: data.state.activeChatId ?? null,
-          libraries: Array.isArray(data.state.libraries) ? data.state.libraries : fallback.libraries,
-          journals: Array.isArray(data.state.journals) ? data.state.journals : fallback.journals,
-          formats: Array.isArray(data.state.formats) ? data.state.formats : fallback.formats,
-          levels: Array.isArray(data.state.levels) ? data.state.levels : fallback.levels,
-          articleTypes: Array.isArray(data.state.articleTypes) ? data.state.articleTypes : fallback.articleTypes,
-          skills: Array.isArray(data.state.skills) ? data.state.skills : fallback.skills,
-          usageLogs: Array.isArray(data.state.usageLogs) ? data.state.usageLogs : [],
-          usageSettings: data.state.usageSettings || fallback.usageSettings,
-          theme: data.state.theme === 'dark' ? 'dark' : 'light',
-        });
-      } else {
-        setState(getInitialAppState());
-      }
+      const remote = normalizeWorkspace(data.state ?? null);
+      const draft = readWorkspaceDraft(userId);
+      workspaceRevision.current = draft ? draft.baseUpdatedAt : data.updatedAt;
+      savedState.current = remote;
+      setState(draft ? draft.state : remote);
+      setSaveStatus(draft ? 'saving' : 'saved');
     } catch {
       if (generation === loadGeneration.current) setSaveStatus('loadError');
     }
   };
 
   const refreshPlatformConfig = async () => {
+    const request = ++configRequest.current;
     try {
       const res = await fetch('/api/platform/config', { cache: 'no-store' });
       if (res.ok) {
         const cfg = (await res.json()) as PublicPlatformConfig;
-        setPlatformConfig(cfg);
+        if (request === configRequest.current) setPlatformConfig(cfg);
       }
     } catch {
       // Keep last known platform config
     }
   };
 
-  const refreshActiveAlerts = async (token?: string) => {
+  const refreshServerUsage = async () => {
+    const generation = accountGeneration.current;
+    const request = ++usageRequest.current;
+    const isCurrent = () => generation === accountGeneration.current && request === usageRequest.current;
+    const options: RequestInit = { headers: authHeaders(), credentials: 'same-origin', cache: 'no-store' };
+    setUsageRefreshing(true);
     try {
-      const headers = token ? { Authorization: `Bearer ${token}` } : authHeaders();
-      const res = await fetch('/api/alerts/active', {
-        headers,
-        credentials: 'same-origin',
-        cache: 'no-store',
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { alerts?: ActiveUserAlert[] };
-        if (Array.isArray(data.alerts)) setActiveAlerts(data.alerts);
-      }
-    } catch {
-      // Ignore transient alert fetch issues
+      await Promise.allSettled([
+        fetch('/api/usage', options).then(async res => {
+          if (!res.ok) return;
+          const data = await res.json() as ServerUsageSummary;
+          if (!isCurrent()) return;
+          setServerUsage(data);
+          if (data.subscriptionSummary) setAuthUser(user => user && ({ ...user, subscriptionSummary: data.subscriptionSummary }));
+        }),
+        fetch('/api/alerts/active', options).then(async res => {
+          if (!res.ok) return;
+          const data = await res.json() as { alerts?: ActiveUserAlert[] };
+          if (isCurrent() && Array.isArray(data.alerts)) setActiveAlerts(data.alerts);
+        }),
+      ]);
+    } finally {
+      if (isCurrent()) setUsageRefreshing(false);
     }
   };
 
-  const refreshServerUsage = async () => {
-    setUsageRefreshing(true);
-    try {
-      const res = await fetch('/api/usage', {
-        headers: authHeaders(),
-        credentials: 'same-origin',
-      });
-      if (res.ok) {
-        const data = (await res.json()) as ServerUsageSummary;
-        setServerUsage(data);
-      }
-    } catch {
-      // Keep last known usage state cleanly
-    } finally {
-      setUsageRefreshing(false);
-    }
-    void refreshActiveAlerts();
-  };
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      void refreshPlatformConfig();
+      if (authUser) void refreshServerUsage();
+    };
+    document.addEventListener('visibilitychange', refresh);
+    const timer = window.setInterval(refresh, 60000);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.clearInterval(timer);
+    };
+  }, [authUser?.id]);
 
   // Check auth status, public platform controls, and restore persistent cookie/token session
   useEffect(() => {
@@ -353,7 +359,6 @@ export default function App() {
               }
               await loadWorkspaceForUser(meData.user.id);
               void refreshServerUsage();
-              void refreshActiveAlerts();
             }
           }
         }
@@ -373,6 +378,10 @@ export default function App() {
   }, []);
 
   const handleAuthenticated = (token: string, user: AuthUser) => {
+    accountGeneration.current++;
+    setActiveAlerts([]);
+    setDismissedAlertIds([]);
+    setServerUsage(null);
     setAuthToken(token);
     syncedUserIdRef.current = null;
     setAuthUser(user);
@@ -384,19 +393,11 @@ export default function App() {
     }
     if (user.role === 'admin') setAdminSetupRequired(false);
     void loadWorkspaceForUser(user.id, token);
-    void fetch('/api/usage', {
-      headers: { Authorization: `Bearer ${token}` },
-      credentials: 'same-origin',
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: ServerUsageSummary | null) => {
-        if (data) setServerUsage(data);
-      })
-      .catch(() => undefined);
-    void refreshActiveAlerts(token);
+    void refreshServerUsage();
   };
 
   const handleLogout = async () => {
+    accountGeneration.current++;
     loadGeneration.current++;
     abortRef.current?.abort();
     try {
@@ -418,7 +419,7 @@ export default function App() {
       window.history.replaceState({}, '', '/');
     }
     setState(getInitialAppState());
-    setArtifact({ open: false, title: '', content: '' });
+    setArtifact({ open: false });
   };
 
   const userSubscriptionSummary = useMemo(
@@ -469,7 +470,7 @@ export default function App() {
       levelId: lib?.defaultLevelId || prev.levelId,
     }));
     setState((prev) => ({ ...prev, activeChatId: null }));
-    setArtifact({ open: false, title: '', content: '' });
+    setArtifact({ open: false });
     navigateToView('chat');
   };
 
@@ -573,6 +574,9 @@ export default function App() {
       });
 
       if (response.status === 401) {
+        accountGeneration.current++;
+        loadGeneration.current++;
+        syncedUserIdRef.current = null;
         clearAuthToken();
         setAuthUser(null);
         throw new Error('نشست شما منقضی شده است. لطفاً دوباره وارد شوید.');
@@ -800,6 +804,28 @@ export default function App() {
     }));
   };
 
+  const artifactMessage = activeChat?.id === artifact.chatId
+    ? activeChat?.messages.find(message => message.id === artifact.messageId)
+    : undefined;
+  const articleDraft = artifactMessage?.articleDraft ?? { title: activeChat?.title ?? '', content: artifactMessage?.content ?? '' };
+  const updateArticleDraft = (patch: Partial<typeof articleDraft>) => {
+    if (!artifactMessage) return;
+    setState(prev => ({
+      ...prev,
+      chats: prev.chats.map(chat => chat.id !== artifact.chatId ? chat : {
+        ...chat,
+        messages: chat.messages.map(message => message.id !== artifact.messageId ? message : {
+          ...message,
+          articleDraft: { ...(message.articleDraft ?? { title: chat.title, content: message.content }), ...patch },
+        }),
+      }),
+    }));
+  };
+
+  const updateEvalSettings = (evaluationSettings: StoredAppState['evaluationSettings']) => {
+    setState(prev => ({ ...prev, evaluationSettings }));
+  };
+
   const handleSaveSnapshot = (label: string, content: string) => {
     if (!activeChat) return;
     const snapshot: ArticleSnapshot = {
@@ -820,7 +846,7 @@ export default function App() {
   };
 
   const handleRestoreSnapshot = (snapshot: ArticleSnapshot) => {
-    setArtifact((prev) => ({ ...prev, content: snapshot.content }));
+    updateArticleDraft({ content: snapshot.content });
   };
 
   const handleDeleteSnapshot = (snapshotId: string) => {
@@ -1193,7 +1219,15 @@ export default function App() {
                 </button>
               )}
               <span className="text-[11.5px] font-medium text-[#7B7491] whitespace-nowrap dark:text-[#9890AE]">
-                {saveStatus === 'saved' ? 'با سرور همگام شد' : saveStatus === 'local' ? 'فقط روی دستگاه ذخیره شد' : saveStatus === 'error' ? 'ذخیره ناموفق بود' : 'در حال ذخیره…'}
+                {saveStatus === 'conflict' ? 'نسخهٔ سرور تغییر کرده است.' : saveStatus === 'saved' ? 'با سرور همگام شد' : saveStatus === 'local' ? 'فقط روی دستگاه ذخیره شد' : saveStatus === 'error' ? 'ذخیره ناموفق بود' : 'در حال ذخیره…'}
+                {saveStatus === 'conflict' && (
+                  <button className="ms-2 underline" onClick={() => {
+                    if (!window.confirm('تغییرات محلی کنار گذاشته و نسخهٔ سرور دریافت شود؟')) return;
+                    clearWorkspaceDraft(authUser.id);
+                    syncedUserIdRef.current = null;
+                    void loadWorkspaceForUser(authUser.id);
+                  }}>دریافت نسخهٔ سرور</button>
+                )}
                 {(saveStatus === 'local' || saveStatus === 'error') && (
                   <button className="ms-2 underline" onClick={() => setSaveAttempt(n => n + 1)}>تلاش دوباره</button>
                 )}
@@ -1327,7 +1361,7 @@ export default function App() {
                       chats: [newChat, ...prev.chats],
                       activeChatId: newChat.id,
                     }));
-                    setArtifact({ open: false, title: '', content: '' });
+                    setArtifact({ open: false });
                     navigateToView('chat');
                     void streamAssistantResponse(newChat, [userMsg]);
                   }}
@@ -1348,7 +1382,6 @@ export default function App() {
                   onUserUpdated={(updated) => {
                     setAuthUser(updated);
                     void refreshServerUsage();
-                    void refreshActiveAlerts();
                   }}
                   onNavigateView={(target) => navigateToView(target)}
                   onOpenLegalDoc={openLegalDoc}
@@ -1399,8 +1432,8 @@ export default function App() {
                   onRegenerateLast={handleRegenerateLast}
                   onEditUserMessage={handleEditUserMessage}
                   onBranchChat={handleBranchChat}
-                  onOpenArtifact={(title, content) =>
-                    setArtifact({ open: true, title, content })
+                  onOpenArtifact={(messageId) =>
+                    setArtifact({ open: true, messageId, chatId: activeChat?.id })
                   }
                   onPrintPdf={handlePrintPdf}
                   onNavigateView={(target) => navigateToView(target)}
@@ -1516,12 +1549,14 @@ export default function App() {
 
               {view === 'citations' && (
                 <AnalysisToolsView
+                  evalSettings={state.evaluationSettings}
+                  updateEvalSettings={updateEvalSettings}
                   mode="full"
                   activeJournal={activeJournal}
                   journals={state.journals}
                   onUsageChanged={() => void refreshServerUsage()}
                   onPullFromActiveDraft={() => {
-                    if (artifact.content.trim()) return artifact.content;
+                    if (articleDraft.content.trim()) return articleDraft.content;
                     const lastAssistant = [...(activeChat?.messages || [])]
                       .reverse()
                       .find((m) => m.role === 'assistant' && !m.error);
@@ -1547,11 +1582,13 @@ export default function App() {
 
             {view === 'chat' && (
               <ArtifactDrawer
-                open={artifact.open}
-                title={artifact.title}
-                content={artifact.content}
-                onChangeTitle={(title) => setArtifact((a) => ({ ...a, title }))}
-                onChangeContent={(content) => setArtifact((a) => ({ ...a, content }))}
+                evalSettings={state.evaluationSettings}
+                updateEvalSettings={updateEvalSettings}
+                open={artifact.open && Boolean(artifactMessage)}
+                title={articleDraft.title}
+                content={articleDraft.content}
+                onChangeTitle={(title) => updateArticleDraft({ title })}
+                onChangeContent={(content) => updateArticleDraft({ content })}
                 onClose={() => setArtifact((a) => ({ ...a, open: false }))}
                 onPrintPdf={handlePrintPdf}
                 journal={activeJournal}

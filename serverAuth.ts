@@ -1,3 +1,4 @@
+import { readWorkspace } from './serverWorkspace.ts';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -302,17 +303,9 @@ export function getUserOperationalStatsMap(
     let workspaceChatsCount = 0;
     let workspaceLibrariesCount = 0;
     try {
-      const wsHash = crypto.createHash('sha256').update(userId, 'utf8').digest('hex').slice(0, 32);
-      const wsPath = path.resolve(DATA_DIR, 'workspaces', `${wsHash}.json`);
-      assertConfinedFile(wsPath);
-      if (fs.existsSync(wsPath)) {
-        const parsed = JSON.parse(fs.readFileSync(wsPath, 'utf8')) as {
-          chats?: unknown[];
-          libraries?: unknown[];
-        };
-        workspaceChatsCount = Array.isArray(parsed.chats) ? parsed.chats.length : 0;
-        workspaceLibrariesCount = Array.isArray(parsed.libraries) ? parsed.libraries.length : 0;
-      }
+      const { state } = readWorkspace(userId);
+      workspaceChatsCount = Array.isArray(state?.chats) ? state.chats.length : 0;
+      workspaceLibrariesCount = Array.isArray(state?.libraries) ? state.libraries.length : 0;
     } catch {
       workspaceChatsCount = 0;
       workspaceLibrariesCount = 0;

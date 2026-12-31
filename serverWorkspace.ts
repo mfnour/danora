@@ -17,6 +17,26 @@ function getWorkspacePath(userId: string): string {
   return target;
 }
 
+interface WorkspaceRecord {
+  state: Record<string, unknown> | null;
+  updatedAt: string | null;
+}
+
+export function readWorkspace(userId: string): WorkspaceRecord {
+  const filePath = getWorkspacePath(userId);
+  if (!fs.existsSync(filePath)) return { state: null, updatedAt: null };
+  const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Invalid workspace record');
+  }
+  // Older installations can contain an unwrapped workspace.
+  if (!('state' in parsed) && Array.isArray(parsed.chats)) return { state: parsed, updatedAt: null };
+  if (!parsed.state || typeof parsed.state !== 'object' || Array.isArray(parsed.state)) {
+    throw new Error('Invalid workspace state');
+  }
+  return { state: parsed.state, updatedAt: parsed.updatedAt ?? null };
+}
+
 export function handleGetWorkspace(req: AuthenticatedRequest, res: Response): void {
   const userId = req.authUser?.id;
   if (!userId) {
@@ -24,16 +44,7 @@ export function handleGetWorkspace(req: AuthenticatedRequest, res: Response): vo
     return;
   }
   try {
-    const filePath = getWorkspacePath(userId);
-    if (!fs.existsSync(filePath)) {
-      res.json({ state: null, updatedAt: null });
-      return;
-    }
-    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as {
-      state?: unknown;
-      updatedAt?: string;
-    };
-    res.json({ state: parsed.state ?? null, updatedAt: parsed.updatedAt ?? null });
+    res.json(readWorkspace(userId));
   } catch {
     res.status(500).json({ error: 'خطا در بازیابی فضای کاری از سرور.' });
   }
@@ -52,9 +63,16 @@ export function handlePutWorkspace(req: AuthenticatedRequest, res: Response): vo
   }
 
   try {
+    const previous = readWorkspace(userId);
+    if ('baseUpdatedAt' in req.body && req.body.baseUpdatedAt !== previous.updatedAt) {
+      res.status(409).json({ error: 'فضای کاری در نشست دیگری تغییر کرده است.' });
+      return;
+    }
+    const previousTime = Date.parse(previous.updatedAt ?? '') || 0;
+    const updatedAt = new Date(Math.max(Date.now(), previousTime + 1)).toISOString();
     const serialized = JSON.stringify({
       state: incoming,
-      updatedAt: new Date().toISOString(),
+      updatedAt,
     });
     if (Buffer.byteLength(serialized, 'utf8') > MAX_WORKSPACE_BYTES) {
       res.status(413).json({ error: 'حجم داده‌های فضای کاری بیشتر از حد مجاز است.' });
@@ -68,7 +86,7 @@ export function handlePutWorkspace(req: AuthenticatedRequest, res: Response): vo
     }
     fs.writeFileSync(tmpFile, serialized, { encoding: 'utf8', mode: 0o600 });
     fs.renameSync(tmpFile, filePath);
-    res.json({ ok: true, updatedAt: new Date().toISOString() });
+    res.json({ ok: true, updatedAt });
   } catch {
     res.status(500).json({ error: 'خطا در ذخیره فضای کاری روی سرور.' });
   }

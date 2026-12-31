@@ -132,10 +132,10 @@ export function UsageView({
   const isPersonalMsgLimit = usageSettings.dailyMessageLimit > 0;
 
   const effectiveTokenLimit = isPersonalTokenLimit
-    ? usageSettings.dailyTokenLimit
+    ? Math.min(usageSettings.dailyTokenLimit, adminTokenLimit)
     : adminTokenLimit;
   const effectiveMsgLimit = isPersonalMsgLimit
-    ? usageSettings.dailyMessageLimit
+    ? Math.min(usageSettings.dailyMessageLimit, adminRequestLimit)
     : adminRequestLimit;
 
   const todayTokens = serverUsage ? serverUsage.todayTokens : localStats.todayTokens;
@@ -144,7 +144,7 @@ export function UsageView({
   const last7Days = serverUsage?.last7Days ?? localStats.last7Days;
 
   const displayLogs = useMemo(
-    () => (serverUsage?.logs && serverUsage.logs.length > 0 ? serverUsage.logs : usageLogs),
+    () => serverUsage?.logs ?? usageLogs,
     [serverUsage, usageLogs],
   );
 
@@ -172,11 +172,10 @@ export function UsageView({
   const byModelTokensMap = useMemo(() => {
     const out: Record<string, { tokens: number; messages: number }> = {};
     for (const m of AI_MODELS) {
-      const serverEntry = serverUsage?.byModel?.[m.id];
-      const localEntry = localStats.byModel[m.id as keyof typeof localStats.byModel];
+      const entry = serverUsage ? serverUsage.byModel[m.id] : localStats.byModel[m.id];
       out[m.id] = {
-        tokens: serverEntry?.tokens ?? localEntry?.tokens ?? 0,
-        messages: serverEntry?.messages ?? localEntry?.messages ?? 0,
+        tokens: entry?.tokens ?? 0,
+        messages: entry?.messages ?? 0,
       };
     }
     return out;
@@ -971,7 +970,7 @@ export function UsageView({
               مقایسه سقف‌های فعال حساب
             </h2>
             <p className="mt-1 text-[12.5px] leading-6 text-[#6B6480] dark:text-[#9D95B4]">
-              سقف شخصی فقط زمانی جایگزین سقف مدیر می‌شود که مقدار آن بزرگ‌تر از صفر تنظیم شده باشد.
+              سقف مؤثر، مقدار کمتر بین سقف حساب و سقف شخصی است. با وارد کردن صفر، سقف حساب اعمال می‌شود.
             </p>
 
             <div className="mt-4 overflow-x-auto">

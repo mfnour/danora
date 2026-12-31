@@ -8,10 +8,91 @@ import { Readable } from "node:stream";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
 
-// serverAuth.ts
+// serverWorkspace.ts
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
+var WORKSPACE_DIR = path.resolve(process.cwd(), ".data", "workspaces");
+var MAX_WORKSPACE_BYTES = 12 * 1024 * 1024;
+function getWorkspacePath(userId) {
+  const safeHash = crypto.createHash("sha256").update(userId, "utf8").digest("hex").slice(0, 32);
+  const target = path.resolve(WORKSPACE_DIR, `${safeHash}.json`);
+  const base = path.resolve(process.cwd(), ".data");
+  if (!WORKSPACE_DIR.startsWith(base + path.sep) || !target.startsWith(WORKSPACE_DIR + path.sep)) {
+    throw new Error("Invalid workspace path.");
+  }
+  return target;
+}
+function readWorkspace(userId) {
+  const filePath = getWorkspacePath(userId);
+  if (!fs.existsSync(filePath)) return { state: null, updatedAt: null };
+  const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Invalid workspace record");
+  }
+  if (!("state" in parsed) && Array.isArray(parsed.chats)) return { state: parsed, updatedAt: null };
+  if (!parsed.state || typeof parsed.state !== "object" || Array.isArray(parsed.state)) {
+    throw new Error("Invalid workspace state");
+  }
+  return { state: parsed.state, updatedAt: parsed.updatedAt ?? null };
+}
+function handleGetWorkspace(req, res) {
+  const userId = req.authUser?.id;
+  if (!userId) {
+    res.status(401).json({ error: "\u0644\u0637\u0641\u0627\u064B \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0634\u0648\u06CC\u062F." });
+    return;
+  }
+  try {
+    res.json(readWorkspace(userId));
+  } catch {
+    res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0627\u0632\u06CC\u0627\u0628\u06CC \u0641\u0636\u0627\u06CC \u06A9\u0627\u0631\u06CC \u0627\u0632 \u0633\u0631\u0648\u0631." });
+  }
+}
+function handlePutWorkspace(req, res) {
+  const userId = req.authUser?.id;
+  if (!userId) {
+    res.status(401).json({ error: "\u0644\u0637\u0641\u0627\u064B \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0634\u0648\u06CC\u062F." });
+    return;
+  }
+  const incoming = req.body?.state;
+  if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
+    res.status(400).json({ error: "\u0633\u0627\u062E\u062A\u0627\u0631 \u0641\u0636\u0627\u06CC \u06A9\u0627\u0631\u06CC \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A." });
+    return;
+  }
+  try {
+    const previous = readWorkspace(userId);
+    if ("baseUpdatedAt" in req.body && req.body.baseUpdatedAt !== previous.updatedAt) {
+      res.status(409).json({ error: "\u0641\u0636\u0627\u06CC \u06A9\u0627\u0631\u06CC \u062F\u0631 \u0646\u0634\u0633\u062A \u062F\u06CC\u06AF\u0631\u06CC \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F\u0647 \u0627\u0633\u062A." });
+      return;
+    }
+    const previousTime = Date.parse(previous.updatedAt ?? "") || 0;
+    const updatedAt = new Date(Math.max(Date.now(), previousTime + 1)).toISOString();
+    const serialized = JSON.stringify({
+      state: incoming,
+      updatedAt
+    });
+    if (Buffer.byteLength(serialized, "utf8") > MAX_WORKSPACE_BYTES) {
+      res.status(413).json({ error: "\u062D\u062C\u0645 \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC \u0641\u0636\u0627\u06CC \u06A9\u0627\u0631\u06CC \u0628\u06CC\u0634\u062A\u0631 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A." });
+      return;
+    }
+    const filePath = getWorkspacePath(userId);
+    fs.mkdirSync(WORKSPACE_DIR, { recursive: true, mode: 448 });
+    const tmpFile = `${filePath}.${crypto.randomBytes(6).toString("hex")}.tmp`;
+    if (!tmpFile.startsWith(WORKSPACE_DIR + path.sep)) {
+      throw new Error("Invalid temporary workspace path.");
+    }
+    fs.writeFileSync(tmpFile, serialized, { encoding: "utf8", mode: 384 });
+    fs.renameSync(tmpFile, filePath);
+    res.json({ ok: true, updatedAt });
+  } catch {
+    res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u0630\u062E\u06CC\u0631\u0647 \u0641\u0636\u0627\u06CC \u06A9\u0627\u0631\u06CC \u0631\u0648\u06CC \u0633\u0631\u0648\u0631." });
+  }
+}
+
+// serverAuth.ts
+import crypto2 from "crypto";
+import fs2 from "fs";
+import path2 from "path";
 var subscriptionSummaryResolver = null;
 function registerSubscriptionSummaryResolver(fn) {
   subscriptionSummaryResolver = fn;
@@ -23,9 +104,9 @@ var RATE_MAX_ATTEMPTS = 25;
 var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 var USERNAME_RE = /^[a-zA-Z0-9._-]{2,64}$/;
 var ENV_ADMIN_ID = "env-admin";
-var DATA_DIR = path.resolve(process.cwd(), ".data");
-var USERS_FILE = path.resolve(DATA_DIR, "users.json");
-var SESSIONS_FILE = path.resolve(DATA_DIR, "sessions.json");
+var DATA_DIR = path2.resolve(process.cwd(), ".data");
+var USERS_FILE = path2.resolve(DATA_DIR, "users.json");
+var SESSIONS_FILE = path2.resolve(DATA_DIR, "sessions.json");
 function getEnvAdminCredentials() {
   const password = process.env.ADMIN_PASSWORD?.trim() || "";
   if (!password) return null;
@@ -46,16 +127,16 @@ function getEnvAdminUser(username) {
   };
 }
 function assertConfinedFile(filePath) {
-  const base = path.resolve(process.cwd());
-  if (!DATA_DIR.startsWith(base + path.sep) || !filePath.startsWith(DATA_DIR + path.sep)) {
+  const base = path2.resolve(process.cwd());
+  if (!DATA_DIR.startsWith(base + path2.sep) || !filePath.startsWith(DATA_DIR + path2.sep)) {
     throw new Error("Invalid store path configuration.");
   }
 }
 function readJsonArray(filePath) {
   assertConfinedFile(filePath);
   try {
-    if (!fs.existsSync(filePath)) return [];
-    const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    if (!fs2.existsSync(filePath)) return [];
+    const parsed = JSON.parse(fs2.readFileSync(filePath, "utf8"));
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -63,14 +144,14 @@ function readJsonArray(filePath) {
 }
 function writeJsonAtomic(filePath, data) {
   assertConfinedFile(filePath);
-  fs.mkdirSync(DATA_DIR, { recursive: true, mode: 448 });
-  const tmpFile = path.resolve(
+  fs2.mkdirSync(DATA_DIR, { recursive: true, mode: 448 });
+  const tmpFile = path2.resolve(
     DATA_DIR,
-    `${path.basename(filePath)}.${crypto.randomBytes(6).toString("hex")}.tmp`
+    `${path2.basename(filePath)}.${crypto2.randomBytes(6).toString("hex")}.tmp`
   );
   assertConfinedFile(tmpFile);
-  fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2), { encoding: "utf8", mode: 384 });
-  fs.renameSync(tmpFile, filePath);
+  fs2.writeFileSync(tmpFile, JSON.stringify(data, null, 2), { encoding: "utf8", mode: 384 });
+  fs2.renameSync(tmpFile, filePath);
 }
 function readUsers() {
   return readJsonArray(USERS_FILE);
@@ -79,7 +160,7 @@ function writeUsers(users) {
   writeJsonAtomic(USERS_FILE, users);
 }
 function hashToken(token) {
-  return crypto.createHash("sha256").update(token, "utf8").digest("hex");
+  return crypto2.createHash("sha256").update(token, "utf8").digest("hex");
 }
 function readActiveSessions() {
   const now = Date.now();
@@ -88,7 +169,7 @@ function readActiveSessions() {
   );
 }
 function createSession(userId) {
-  const rawToken = crypto.randomBytes(32).toString("hex");
+  const rawToken = crypto2.randomBytes(32).toString("hex");
   const sessions = readActiveSessions();
   sessions.push({
     tokenHash: hashToken(rawToken),
@@ -205,14 +286,9 @@ function getUserOperationalStatsMap(userIds) {
     let workspaceChatsCount = 0;
     let workspaceLibrariesCount = 0;
     try {
-      const wsHash = crypto.createHash("sha256").update(userId, "utf8").digest("hex").slice(0, 32);
-      const wsPath = path.resolve(DATA_DIR, "workspaces", `${wsHash}.json`);
-      assertConfinedFile(wsPath);
-      if (fs.existsSync(wsPath)) {
-        const parsed = JSON.parse(fs.readFileSync(wsPath, "utf8"));
-        workspaceChatsCount = Array.isArray(parsed.chats) ? parsed.chats.length : 0;
-        workspaceLibrariesCount = Array.isArray(parsed.libraries) ? parsed.libraries.length : 0;
-      }
+      const { state } = readWorkspace(userId);
+      workspaceChatsCount = Array.isArray(state?.chats) ? state.chats.length : 0;
+      workspaceLibrariesCount = Array.isArray(state?.libraries) ? state.libraries.length : 0;
     } catch {
       workspaceChatsCount = 0;
       workspaceLibrariesCount = 0;
@@ -292,11 +368,11 @@ function deleteUserAccountByAdmin(userId, requesterId) {
   }
   writeUsers(users.filter((u) => u.id !== userId));
   revokeAllUserSessions(userId);
-  const wsHash = crypto.createHash("sha256").update(userId, "utf8").digest("hex").slice(0, 32);
-  const wsPath = path.resolve(DATA_DIR, "workspaces", `${wsHash}.json`);
+  const wsHash = crypto2.createHash("sha256").update(userId, "utf8").digest("hex").slice(0, 32);
+  const wsPath = path2.resolve(DATA_DIR, "workspaces", `${wsHash}.json`);
   try {
     assertConfinedFile(wsPath);
-    if (fs.existsSync(wsPath)) fs.unlinkSync(wsPath);
+    if (fs2.existsSync(wsPath)) fs2.unlinkSync(wsPath);
   } catch {
   }
   return { ok: true };
@@ -322,12 +398,12 @@ async function createUserByAdmin(input) {
   if (users.some((u) => matchesUserIdentifier(u, cleanId))) {
     return { ok: false, status: 409, error: "\u06A9\u0627\u0631\u0628\u0631\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u06CC\u0627 \u0627\u06CC\u0645\u06CC\u0644 \u0648\u062C\u0648\u062F \u062F\u0627\u0631\u062F." };
   }
-  const salt = crypto.randomBytes(16).toString("hex");
+  const salt = crypto2.randomBytes(16).toString("hex");
   const passwordHash = await hashPassword(rawPassword, salt);
   const isEmail = EMAIL_RE.test(cleanId);
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
   const newUser = {
-    id: `usr_${crypto.randomBytes(10).toString("hex")}`,
+    id: `usr_${crypto2.randomBytes(10).toString("hex")}`,
     name: cleanName,
     username: isEmail ? void 0 : cleanId,
     email: isEmail ? cleanId : "",
@@ -355,7 +431,7 @@ async function createUserByAdmin(input) {
 }
 function hashPassword(password, salt) {
   return new Promise((resolve, reject) => {
-    crypto.scrypt(password, salt, 64, { N: 16384, r: 8, p: 1 }, (err, derived) => {
+    crypto2.scrypt(password, salt, 64, { N: 16384, r: 8, p: 1 }, (err, derived) => {
       if (err) reject(err);
       else resolve(derived.toString("hex"));
     });
@@ -365,12 +441,12 @@ function safeEqualHex(a, b) {
   const bufA = Buffer.from(a, "hex");
   const bufB = Buffer.from(b, "hex");
   if (bufA.length !== bufB.length || bufA.length === 0) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
+  return crypto2.timingSafeEqual(bufA, bufB);
 }
 function safeEqualString(a, b) {
-  const digestA = crypto.createHash("sha256").update(a, "utf8").digest();
-  const digestB = crypto.createHash("sha256").update(b, "utf8").digest();
-  return crypto.timingSafeEqual(digestA, digestB);
+  const digestA = crypto2.createHash("sha256").update(a, "utf8").digest();
+  const digestB = crypto2.createHash("sha256").update(b, "utf8").digest();
+  return crypto2.timingSafeEqual(digestA, digestB);
 }
 function isValidIdentifier(value) {
   return EMAIL_RE.test(value) && value.length <= 254 || USERNAME_RE.test(value);
@@ -395,24 +471,24 @@ function buildCaptchaSvg(code) {
   const width = 186;
   const height = 52;
   const noiseLines = Array.from({ length: 5 }, (_, i) => {
-    const x1 = crypto.randomInt(0, width);
-    const y1 = crypto.randomInt(0, height);
-    const x2 = crypto.randomInt(0, width);
-    const y2 = crypto.randomInt(0, height);
+    const x1 = crypto2.randomInt(0, width);
+    const y1 = crypto2.randomInt(0, height);
+    const x2 = crypto2.randomInt(0, width);
+    const y2 = crypto2.randomInt(0, height);
     const opacity = i % 2 === 0 ? "0.28" : "0.18";
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#7C3AED" stroke-width="1.3" stroke-opacity="${opacity}" />`;
   }).join("");
   const dots = Array.from({ length: 18 }, () => {
-    const cx = crypto.randomInt(4, width - 4);
-    const cy = crypto.randomInt(4, height - 4);
+    const cx = crypto2.randomInt(4, width - 4);
+    const cy = crypto2.randomInt(4, height - 4);
     return `<circle cx="${cx}" cy="${cy}" r="1.1" fill="#6D28D9" fill-opacity="0.22" />`;
   }).join("");
   const letters = code.split("").map((ch, idx) => {
-    const x = 18 + idx * 27 + crypto.randomInt(-3, 4);
-    const y = 34 + crypto.randomInt(-4, 5);
-    const rot = crypto.randomInt(-18, 19);
+    const x = 18 + idx * 27 + crypto2.randomInt(-3, 4);
+    const y = 34 + crypto2.randomInt(-4, 5);
+    const rot = crypto2.randomInt(-18, 19);
     const colors = ["#4C1D95", "#5B21B6", "#312E81", "#6D28D9", "#1E1B4B"];
-    const fill = colors[crypto.randomInt(0, colors.length)];
+    const fill = colors[crypto2.randomInt(0, colors.length)];
     return `<text x="${x}" y="${y}" transform="rotate(${rot} ${x} ${y})" fill="${fill}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="23" font-weight="700" letter-spacing="1">${ch}</text>`;
   }).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="\u06A9\u062F \u0627\u0645\u0646\u06CC\u062A\u06CC \u06A9\u067E\u0686\u0627"><rect width="${width}" height="${height}" rx="10" fill="#F4F0FC"/>${dots}${noiseLines}${letters}</svg>`;
@@ -421,9 +497,9 @@ function handleGetCaptcha(_req, res) {
   cleanupExpiredCaptchas();
   let code = "";
   for (let i = 0; i < 6; i += 1) {
-    code += CAPTCHA_ALPHABET[crypto.randomInt(0, CAPTCHA_ALPHABET.length)];
+    code += CAPTCHA_ALPHABET[crypto2.randomInt(0, CAPTCHA_ALPHABET.length)];
   }
-  const captchaId = `cap_${crypto.randomBytes(12).toString("hex")}`;
+  const captchaId = `cap_${crypto2.randomBytes(12).toString("hex")}`;
   captchaStore.set(captchaId, {
     answerHash: hashToken(code.toLowerCase()),
     exp: Date.now() + CAPTCHA_TTL_MS
@@ -588,11 +664,11 @@ async function handleAdminSetup(req, res) {
     return;
   }
   try {
-    const salt = crypto.randomBytes(16).toString("hex");
+    const salt = crypto2.randomBytes(16).toString("hex");
     const passwordHash = await hashPassword(rawPassword, salt);
     const isEmail = EMAIL_RE.test(rawId);
     const newAdmin = {
-      id: `usr_${crypto.randomBytes(10).toString("hex")}`,
+      id: `usr_${crypto2.randomBytes(10).toString("hex")}`,
       name: rawName.length >= 2 && rawName.length <= 80 ? rawName : "\u0645\u062F\u06CC\u0631 \u0633\u06CC\u0633\u062A\u0645",
       username: isEmail ? void 0 : rawId,
       email: isEmail ? rawId : "",
@@ -690,12 +766,12 @@ async function handleRegister(req, res) {
     return;
   }
   try {
-    const salt = crypto.randomBytes(16).toString("hex");
+    const salt = crypto2.randomBytes(16).toString("hex");
     const passwordHash = await hashPassword(rawPassword, salt);
     const isEmail = EMAIL_RE.test(rawId);
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const newUser = {
-      id: `usr_${crypto.randomBytes(10).toString("hex")}`,
+      id: `usr_${crypto2.randomBytes(10).toString("hex")}`,
       name: rawName,
       username: isEmail ? void 0 : rawId,
       email: isEmail ? rawId : "",
@@ -823,19 +899,19 @@ function handleLogout(req, res) {
 }
 
 // serverUsage.ts
-import fs3 from "fs";
-import path3 from "path";
-import crypto3 from "crypto";
+import fs4 from "fs";
+import path4 from "path";
+import crypto4 from "crypto";
 
 // serverAdminStore.ts
-import crypto2 from "crypto";
-import fs2 from "fs";
-import path2 from "path";
+import crypto3 from "crypto";
+import fs3 from "fs";
+import path3 from "path";
 var GAPGPT_BASE_URL = "https://api.gapgpt.ir/v1";
-var DATA_DIR2 = path2.resolve(process.cwd(), ".data");
-var ADMIN_CONFIG_FILE = path2.resolve(DATA_DIR2, "admin-config.json");
-var ADMIN_SECRETS_FILE = path2.resolve(DATA_DIR2, "admin-secrets.json");
-var ADMIN_VAULT_KEY_FILE = path2.resolve(DATA_DIR2, ".admin-vault.key");
+var DATA_DIR2 = path3.resolve(process.cwd(), ".data");
+var ADMIN_CONFIG_FILE = path3.resolve(DATA_DIR2, "admin-config.json");
+var ADMIN_SECRETS_FILE = path3.resolve(DATA_DIR2, "admin-secrets.json");
+var ADMIN_VAULT_KEY_FILE = path3.resolve(DATA_DIR2, ".admin-vault.key");
 var KNOWN_MODEL_IDS = [
   "gpt-6-3-astra",
   "claude-opus-5-5",
@@ -889,47 +965,47 @@ function getModelPowerRankServer(modelId) {
   return MODEL_POWER_RANK_SERVER[modelId] || 4;
 }
 function assertConfinedFile2(filePath) {
-  const base = path2.resolve(process.cwd());
-  if (!DATA_DIR2.startsWith(base + path2.sep) || !filePath.startsWith(DATA_DIR2 + path2.sep)) {
+  const base = path3.resolve(process.cwd());
+  if (!DATA_DIR2.startsWith(base + path3.sep) || !filePath.startsWith(DATA_DIR2 + path3.sep)) {
     throw new Error("Invalid admin store path configuration.");
   }
 }
 function ensureDataDir() {
-  if (!fs2.existsSync(DATA_DIR2)) {
-    fs2.mkdirSync(DATA_DIR2, { recursive: true, mode: 448 });
+  if (!fs3.existsSync(DATA_DIR2)) {
+    fs3.mkdirSync(DATA_DIR2, { recursive: true, mode: 448 });
   }
 }
 function writeAtomic(filePath, data) {
   assertConfinedFile2(filePath);
   ensureDataDir();
-  const tmpFile = path2.resolve(
+  const tmpFile = path3.resolve(
     DATA_DIR2,
-    `${path2.basename(filePath)}.${crypto2.randomBytes(6).toString("hex")}.tmp`
+    `${path3.basename(filePath)}.${crypto3.randomBytes(6).toString("hex")}.tmp`
   );
   assertConfinedFile2(tmpFile);
-  fs2.writeFileSync(tmpFile, JSON.stringify(data, null, 2), { encoding: "utf8", mode: 384 });
-  fs2.renameSync(tmpFile, filePath);
+  fs3.writeFileSync(tmpFile, JSON.stringify(data, null, 2), { encoding: "utf8", mode: 384 });
+  fs3.renameSync(tmpFile, filePath);
 }
 function getVaultKey() {
   const envSecret = process.env.ADMIN_VAULT_SECRET?.trim();
   if (envSecret) {
-    return crypto2.createHash("sha256").update(envSecret, "utf8").digest();
+    return crypto3.createHash("sha256").update(envSecret, "utf8").digest();
   }
   assertConfinedFile2(ADMIN_VAULT_KEY_FILE);
   ensureDataDir();
-  if (fs2.existsSync(ADMIN_VAULT_KEY_FILE)) {
-    const raw = fs2.readFileSync(ADMIN_VAULT_KEY_FILE, "utf8").trim();
+  if (fs3.existsSync(ADMIN_VAULT_KEY_FILE)) {
+    const raw = fs3.readFileSync(ADMIN_VAULT_KEY_FILE, "utf8").trim();
     const buf = Buffer.from(raw, "hex");
     if (buf.length === 32) return buf;
   }
-  const fresh = crypto2.randomBytes(32);
-  fs2.writeFileSync(ADMIN_VAULT_KEY_FILE, fresh.toString("hex"), { encoding: "utf8", mode: 384 });
+  const fresh = crypto3.randomBytes(32);
+  fs3.writeFileSync(ADMIN_VAULT_KEY_FILE, fresh.toString("hex"), { encoding: "utf8", mode: 384 });
   return fresh;
 }
 function encryptSecret(plaintext, keyOverride) {
   const key = keyOverride || getVaultKey();
-  const iv = crypto2.randomBytes(12);
-  const cipher = crypto2.createCipheriv("aes-256-gcm", key, iv);
+  const iv = crypto3.randomBytes(12);
+  const cipher = crypto3.createCipheriv("aes-256-gcm", key, iv);
   const encrypted = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
   return `v1:${iv.toString("hex")}:${tag.toString("hex")}:${encrypted.toString("hex")}`;
@@ -942,7 +1018,7 @@ function decryptSecret(payload, keyOverride) {
     const iv = Buffer.from(parts[1], "hex");
     const tag = Buffer.from(parts[2], "hex");
     const ciphertext = Buffer.from(parts[3], "hex");
-    const decipher = crypto2.createDecipheriv("aes-256-gcm", key, iv);
+    const decipher = crypto3.createDecipheriv("aes-256-gcm", key, iv);
     decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
   } catch {
@@ -1295,8 +1371,8 @@ function readAdminConfig() {
   assertConfinedFile2(ADMIN_CONFIG_FILE);
   const defaults = defaultAdminConfig();
   try {
-    if (!fs2.existsSync(ADMIN_CONFIG_FILE)) return defaults;
-    const raw = JSON.parse(fs2.readFileSync(ADMIN_CONFIG_FILE, "utf8"));
+    if (!fs3.existsSync(ADMIN_CONFIG_FILE)) return defaults;
+    const raw = JSON.parse(fs3.readFileSync(ADMIN_CONFIG_FILE, "utf8"));
     const rawPlatform = raw.platform || {};
     const platform = {
       ...defaults.platform,
@@ -1339,10 +1415,10 @@ function writeAdminConfig(next) {
 function readSecretsStore() {
   assertConfinedFile2(ADMIN_SECRETS_FILE);
   try {
-    if (!fs2.existsSync(ADMIN_SECRETS_FILE)) {
+    if (!fs3.existsSync(ADMIN_SECRETS_FILE)) {
       return { providers: {}, gateways: {} };
     }
-    const raw = JSON.parse(fs2.readFileSync(ADMIN_SECRETS_FILE, "utf8"));
+    const raw = JSON.parse(fs3.readFileSync(ADMIN_SECRETS_FILE, "utf8"));
     return {
       providers: raw.providers && typeof raw.providers === "object" ? raw.providers : {},
       gateways: raw.gateways && typeof raw.gateways === "object" ? raw.gateways : {}
@@ -1615,7 +1691,7 @@ function upsertPlan(input) {
     return { ok: true, plan: updated };
   }
   const created = {
-    id: `plan-${crypto2.randomBytes(4).toString("hex")}`,
+    id: `plan-${crypto3.randomBytes(4).toString("hex")}`,
     name: cleanName,
     badgeLabel,
     tierCode: input.tierCode,
@@ -1686,7 +1762,7 @@ function recordPurchase(input) {
   const amount = typeof input.amountToman === "number" && Number.isFinite(input.amountToman) && input.amountToman >= 0 ? Math.floor(input.amountToman) : plan.priceToman;
   const status = input.status === "pending" || input.status === "failed" || input.status === "refunded" ? input.status : "paid";
   const purchase = {
-    id: `pur_${crypto2.randomBytes(6).toString("hex")}`,
+    id: `pur_${crypto3.randomBytes(6).toString("hex")}`,
     userId: input.userId,
     userName: String(input.userName || "\u06A9\u0627\u0631\u0628\u0631").slice(0, 80),
     userIdentifier: String(input.userIdentifier || input.userId).slice(0, 100),
@@ -1695,7 +1771,7 @@ function recordPurchase(input) {
     amountToman: amount,
     gatewayId: gateway?.id || "zarinpal",
     gatewayName: gateway?.name || "\u0632\u0631\u06CC\u0646\u200C\u067E\u0627\u0644",
-    trackingCode: String(input.trackingCode || "").trim().slice(0, 40) || `${cfg.platform.invoicePrefix}-${crypto2.randomInt(1e5, 999999)}`,
+    trackingCode: String(input.trackingCode || "").trim().slice(0, 40) || `${cfg.platform.invoicePrefix}-${crypto3.randomInt(1e5, 999999)}`,
     status,
     createdAt: (/* @__PURE__ */ new Date()).toISOString(),
     note: typeof input.note === "string" ? input.note.trim().slice(0, 200) : void 0
@@ -1734,6 +1810,10 @@ function updatePurchaseStatus(purchaseId, status, note) {
   }
   return { ok: true, purchase: next };
 }
+function isSupportedGapUrl(url) {
+  const normalized = url.replace(/\/+$/, "");
+  return normalized === GAPGPT_BASE_URL || normalized === `${GAPGPT_BASE_URL}/chat/completions`;
+}
 function updateChatApiProvider(providerId, patch) {
   if (providerId !== "gapgpt") {
     return { ok: false, error: "\u062A\u0646\u0647\u0627 \u062F\u0631\u06AF\u0627\u0647 GapGPT \u0628\u0631\u0627\u06CC \u0645\u062F\u0644\u200C\u0647\u0627\u06CC \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u0645\u06CC\u200C\u0634\u0648\u062F." };
@@ -1745,6 +1825,9 @@ function updateChatApiProvider(providerId, patch) {
   if (typeof patch.baseUrl === "string") {
     const check = validateHttpsProviderUrl(patch.baseUrl);
     if (!check.ok) return { ok: false, error: check.error };
+    if (!isSupportedGapUrl(check.normalized)) {
+      return { ok: false, error: "\u0646\u0634\u0627\u0646\u06CC \u062F\u0631\u06AF\u0627\u0647 GapGPT \u0628\u0627\u06CC\u062F https://api.gapgpt.ir/v1 \u0628\u0627\u0634\u062F." };
+    }
     nextBaseUrl = check.normalized;
   }
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
@@ -1860,7 +1943,7 @@ function upsertUserAlertRule(input) {
     return { ok: true, alert: updated };
   }
   const created = {
-    id: `alt_${crypto2.randomBytes(5).toString("hex")}`,
+    id: `alt_${crypto3.randomBytes(5).toString("hex")}`,
     title,
     message,
     severity,
@@ -2093,9 +2176,9 @@ function computeFinancialAnalytics(params) {
 
 // serverUsage.ts
 registerSubscriptionSummaryResolver((u) => resolveUserSubscriptionSummary(u));
-var DATA_DIR3 = path3.resolve(process.cwd(), ".data");
-var USAGE_FILE = path3.resolve(DATA_DIR3, "usage.json");
-var QUOTAS_FILE = path3.resolve(DATA_DIR3, "quotas.json");
+var DATA_DIR3 = path4.resolve(process.cwd(), ".data");
+var USAGE_FILE = path4.resolve(DATA_DIR3, "usage.json");
+var QUOTAS_FILE = path4.resolve(DATA_DIR3, "quotas.json");
 var KNOWN_MODEL_IDS2 = [
   "gpt-6-3-astra",
   "claude-opus-5-5",
@@ -2119,26 +2202,26 @@ function defaultEnvRequestLimit() {
   return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 100;
 }
 function ensureDataDir2() {
-  if (!fs3.existsSync(DATA_DIR3)) {
-    fs3.mkdirSync(DATA_DIR3, { recursive: true, mode: 448 });
+  if (!fs4.existsSync(DATA_DIR3)) {
+    fs4.mkdirSync(DATA_DIR3, { recursive: true, mode: 448 });
   }
 }
 function writeAtomic2(filePath, payload) {
   ensureDataDir2();
-  const tmpFile = `${filePath}.${crypto3.randomBytes(6).toString("hex")}.tmp`;
-  fs3.writeFileSync(tmpFile, JSON.stringify(payload, null, 2), { mode: 384 });
-  fs3.renameSync(tmpFile, filePath);
+  const tmpFile = `${filePath}.${crypto4.randomBytes(6).toString("hex")}.tmp`;
+  fs4.writeFileSync(tmpFile, JSON.stringify(payload, null, 2), { mode: 384 });
+  fs4.renameSync(tmpFile, filePath);
 }
 function readQuotaConfig() {
   try {
-    if (!fs3.existsSync(QUOTAS_FILE)) {
+    if (!fs4.existsSync(QUOTAS_FILE)) {
       return {
         globalTokenLimit: defaultEnvTokenLimit(),
         globalRequestLimit: defaultEnvRequestLimit(),
         overrides: {}
       };
     }
-    const parsed = JSON.parse(fs3.readFileSync(QUOTAS_FILE, "utf8"));
+    const parsed = JSON.parse(fs4.readFileSync(QUOTAS_FILE, "utf8"));
     return {
       globalTokenLimit: typeof parsed.globalTokenLimit === "number" && parsed.globalTokenLimit > 0 ? Math.floor(parsed.globalTokenLimit) : defaultEnvTokenLimit(),
       globalRequestLimit: typeof parsed.globalRequestLimit === "number" && parsed.globalRequestLimit > 0 ? Math.floor(parsed.globalRequestLimit) : defaultEnvRequestLimit(),
@@ -2206,8 +2289,8 @@ function updateUserQuotaOverride(userId, tokenLimit, requestLimit) {
 }
 function readUsageStore(strict = false) {
   try {
-    if (!fs3.existsSync(USAGE_FILE)) return { entries: [] };
-    const parsed = JSON.parse(fs3.readFileSync(USAGE_FILE, "utf8"));
+    if (!fs4.existsSync(USAGE_FILE)) return { entries: [] };
+    const parsed = JSON.parse(fs4.readFileSync(USAGE_FILE, "utf8"));
     if (strict && !Array.isArray(parsed.entries)) throw new Error("\u0633\u0627\u062E\u062A\u0627\u0631 \u062F\u0641\u062A\u0631 \u0645\u0635\u0631\u0641 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
     return { entries: Array.isArray(parsed.entries) ? parsed.entries : [] };
   } catch {
@@ -2694,6 +2777,7 @@ function buildUserServiceDesk(userId, now = /* @__PURE__ */ new Date()) {
     vatPercentage: adminConfig.platform.vatPercentage,
     invoicePrefix: adminConfig.platform.invoicePrefix,
     usage: {
+      warningThresholdPct: adminConfig.platform.quotaWarningThresholdPct,
       todayTokens,
       todayRequests,
       tokenLimit: limits.tokenLimit,
@@ -2747,7 +2831,7 @@ function reserveUsage(params) {
       error: `\u0633\u0642\u0641 \u0631\u0648\u0632\u0627\u0646\u0647 \u062A\u0648\u06A9\u0646\u200C\u0647\u0627 (${limits.tokenLimit.toLocaleString("fa-IR")}) \u0628\u0631\u0627\u06CC \u0627\u062C\u0631\u0627\u06CC \u0627\u06CC\u0646 \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u06A9\u0627\u0641\u06CC \u0646\u06CC\u0633\u062A.`
     };
   }
-  const recordId = `srv-${crypto3.randomBytes(6).toString("hex")}`;
+  const recordId = `srv-${crypto4.randomBytes(6).toString("hex")}`;
   const safeModelId = params.modelId;
   const inputTokens = Math.max(0, Math.floor(params.estimatedInputTokens));
   store.entries.push({
@@ -2784,73 +2868,6 @@ function finalizeUsage(recordId, inputTokens, outputTokens, quotaMultiplier, sta
     status
   };
   writeUsageStore(store);
-}
-
-// serverWorkspace.ts
-import crypto4 from "crypto";
-import fs4 from "fs";
-import path4 from "path";
-var WORKSPACE_DIR = path4.resolve(process.cwd(), ".data", "workspaces");
-var MAX_WORKSPACE_BYTES = 12 * 1024 * 1024;
-function getWorkspacePath(userId) {
-  const safeHash = crypto4.createHash("sha256").update(userId, "utf8").digest("hex").slice(0, 32);
-  const target = path4.resolve(WORKSPACE_DIR, `${safeHash}.json`);
-  const base = path4.resolve(process.cwd(), ".data");
-  if (!WORKSPACE_DIR.startsWith(base + path4.sep) || !target.startsWith(WORKSPACE_DIR + path4.sep)) {
-    throw new Error("Invalid workspace path.");
-  }
-  return target;
-}
-function handleGetWorkspace(req, res) {
-  const userId = req.authUser?.id;
-  if (!userId) {
-    res.status(401).json({ error: "\u0644\u0637\u0641\u0627\u064B \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0634\u0648\u06CC\u062F." });
-    return;
-  }
-  try {
-    const filePath = getWorkspacePath(userId);
-    if (!fs4.existsSync(filePath)) {
-      res.json({ state: null, updatedAt: null });
-      return;
-    }
-    const parsed = JSON.parse(fs4.readFileSync(filePath, "utf8"));
-    res.json({ state: parsed.state ?? null, updatedAt: parsed.updatedAt ?? null });
-  } catch {
-    res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0627\u0632\u06CC\u0627\u0628\u06CC \u0641\u0636\u0627\u06CC \u06A9\u0627\u0631\u06CC \u0627\u0632 \u0633\u0631\u0648\u0631." });
-  }
-}
-function handlePutWorkspace(req, res) {
-  const userId = req.authUser?.id;
-  if (!userId) {
-    res.status(401).json({ error: "\u0644\u0637\u0641\u0627\u064B \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0634\u0648\u06CC\u062F." });
-    return;
-  }
-  const incoming = req.body?.state;
-  if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
-    res.status(400).json({ error: "\u0633\u0627\u062E\u062A\u0627\u0631 \u0641\u0636\u0627\u06CC \u06A9\u0627\u0631\u06CC \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A." });
-    return;
-  }
-  try {
-    const serialized = JSON.stringify({
-      state: incoming,
-      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-    });
-    if (Buffer.byteLength(serialized, "utf8") > MAX_WORKSPACE_BYTES) {
-      res.status(413).json({ error: "\u062D\u062C\u0645 \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC \u0641\u0636\u0627\u06CC \u06A9\u0627\u0631\u06CC \u0628\u06CC\u0634\u062A\u0631 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A." });
-      return;
-    }
-    const filePath = getWorkspacePath(userId);
-    fs4.mkdirSync(WORKSPACE_DIR, { recursive: true, mode: 448 });
-    const tmpFile = `${filePath}.${crypto4.randomBytes(6).toString("hex")}.tmp`;
-    if (!tmpFile.startsWith(WORKSPACE_DIR + path4.sep)) {
-      throw new Error("Invalid temporary workspace path.");
-    }
-    fs4.writeFileSync(tmpFile, serialized, { encoding: "utf8", mode: 384 });
-    fs4.renameSync(tmpFile, filePath);
-    res.json({ ok: true, updatedAt: (/* @__PURE__ */ new Date()).toISOString() });
-  } catch {
-    res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u0630\u062E\u06CC\u0631\u0647 \u0641\u0636\u0627\u06CC \u06A9\u0627\u0631\u06CC \u0631\u0648\u06CC \u0633\u0631\u0648\u0631." });
-  }
 }
 
 // src/data/defaults.ts
@@ -3528,7 +3545,9 @@ function sanitizeFileName(name) {
   return path6.basename(String(name || "file")).slice(0, 160);
 }
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, hasKey: Boolean(getGapGptApiKey()) });
+  const provider = readAdminConfig().providers.find((p) => p.id === "gapgpt");
+  const hasKey = Boolean(getGapGptApiKey());
+  res.json({ ok: true, hasKey, gapGptConfigured: Boolean(provider?.enabled && hasKey && isSupportedGapUrl(provider.baseUrl)) });
 });
 app.get("/api/platform/config", (_req, res) => {
   res.json(getPublicPlatformConfig());
@@ -3573,6 +3592,7 @@ app.get("/api/models/pricing", async (_req, res) => {
     res.json({
       data,
       currency: "USD",
+      tokenQuoteCurrency: "TOMAN",
       tokenUnit: 1e6,
       fetchedAt: new Date(snapshot.fetchedAt).toISOString(),
       exchange: { buyToman: exchange.buyToman, lastToman: exchange.lastToman, fetchedAt: exchange.fetchedAt, source: exchange.source },
@@ -3660,7 +3680,7 @@ app.get("/api/usage", requireAuth, (req, res) => {
     };
   } catch {
   }
-  res.json({ ...usage, aiBudget });
+  res.json({ ...usage, aiBudget, subscriptionSummary: user.subscriptionSummary ?? resolveUserSubscriptionSummary(user) });
 });
 app.get("/api/usage/ai-budget", requireAuth, (req, res) => {
   try {
@@ -4449,8 +4469,7 @@ function requireGapGptKey(adminCfg, res) {
     res.status(503).json({ error: "\u06A9\u0644\u06CC\u062F API \u062F\u0631\u06AF\u0627\u0647 GapGPT \u062F\u0631 \u067E\u0646\u0644 \u0645\u062F\u06CC\u0631\u06CC\u062A \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
     return null;
   }
-  const configuredUrl = provider.baseUrl.replace(/\/+$/, "");
-  if (configuredUrl !== GAPGPT_BASE_URL && configuredUrl !== `${GAPGPT_BASE_URL}/chat/completions`) {
+  if (!isSupportedGapUrl(provider.baseUrl)) {
     res.status(503).json({ error: "\u0646\u0634\u0627\u0646\u06CC \u062F\u0631\u06AF\u0627\u0647 GapGPT \u0628\u0627\u06CC\u062F https://api.gapgpt.ir/v1 \u0628\u0627\u0634\u062F." });
     return null;
   }
