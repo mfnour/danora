@@ -35,6 +35,8 @@ import type {
   ModelTierId,
   SkillFile,
 } from '../types';
+import { authHeaders } from '../utils/authSession';
+import { formatPersianNumber } from '../utils/articleLogic';
 import { getModelConfig } from '../data/defaults';
 import { selectModelForPrompt } from '../utils/modelRouter';
 import {
@@ -167,7 +169,7 @@ export function ChatView({
 
   const isAutoMode = Boolean(activeConfig.autoModel);
   const autoSelection = useMemo(
-    () => selectModelForPrompt(input, attachments, maxAllowedPowerRank),
+    () => selectModelForPrompt(input.trim() || (attachments.length ? 'فایل‌های پیوست‌شده را تحلیل و ساختاردهی کن.' : ''), attachments, maxAllowedPowerRank),
     [input, attachments, maxAllowedPowerRank],
   );
   const effectiveModelId = getBestAllowedModelId(
@@ -177,6 +179,23 @@ export function ChatView({
     userRole,
   );
   const selectedModel = getModelConfig(effectiveModelId);
+  const [priceQuote, setPriceQuote] = useState<{ modelId: string; input: { totalToman: number; taxToman: number }; output: { totalToman: number; taxToman: number }; validUntil: string } | null>(null);
+  useEffect(() => {
+    let active = true;
+    const readQuote = async () => {
+      try {
+        const result = await fetch('/api/models/quote?modelId=' + encodeURIComponent(effectiveModelId), { headers: authHeaders(), cache: 'no-store', credentials: 'same-origin' });
+        if (!result.ok) throw new Error('quote unavailable');
+        const quote = await result.json();
+        if (active) setPriceQuote(quote);
+      } catch { if (active) setPriceQuote(null); }
+    };
+    setPriceQuote(null);
+    void readQuote();
+    const timer = window.setInterval(() => void readQuote(), 15000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [effectiveModelId]);
+
   const selectedJournal = journals.find((j) => j.id === activeConfig.journalId);
   const selectedArticleType = articleTypes.find((t) => t.id === activeConfig.articleTypeId);
   const selectedLibrary = libraries.find((l) => l.id === activeConfig.libraryId);
@@ -225,6 +244,9 @@ export function ChatView({
   const submit = () => {
     const trimmed = input.trim();
     if ((!trimmed && attachments.length === 0) || isStreaming || uploading) return;
+    if (!priceQuote || priceQuote.modelId !== effectiveModelId || Date.parse(priceQuote.validUntil) <= Date.now()) {
+      setUploadError('تعرفه معتبر مدل در دسترس نیست. چند لحظه صبر کنید یا مدل دیگری انتخاب کنید.'); return;
+    }
     onSendMessage(trimmed || 'فایل‌های پیوست‌شده را تحلیل و ساختاردهی کن.', attachments);
     setInput('');
     setAttachments([]);
@@ -529,6 +551,11 @@ export function ChatView({
         className="w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-[14.5px] leading-7 text-[#181523] placeholder:text-[#8E87A3] focus:outline-none dark:text-[#F2EFFA] dark:placeholder:text-[#746D8A]"
       />
 
+      <div className="mx-4 mb-1 text-[11px] text-[#736B88] dark:text-[#B4ADC8]" aria-live="polite">
+        {priceQuote?.modelId === effectiveModelId && Date.parse(priceQuote.validUntil) > Date.now()
+          ? <>هر میلیون توکن: ورودی {formatPersianNumber(priceQuote.input.totalToman)} تومان (مالیات {formatPersianNumber(priceQuote.input.taxToman)}) · خروجی {formatPersianNumber(priceQuote.output.totalToman)} تومان (مالیات {formatPersianNumber(priceQuote.output.taxToman)})</>
+          : <>تعرفه فعلی مدل هنوز تأیید نشده است.</>}
+      </div>
       {/* Bottom toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2.5 pt-1">
         <div className="flex min-w-0 items-center gap-1.5">

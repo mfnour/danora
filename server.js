@@ -1,8 +1,8 @@
 // server.ts
 import "dotenv/config";
 import express from "express";
-import path5 from "path";
-import fs5 from "fs";
+import path6 from "path";
+import fs6 from "fs";
 import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import mammoth from "mammoth";
@@ -462,7 +462,7 @@ function maskNationalId(raw) {
   if (clean.length <= 4) return "****";
   return `${"*".repeat(Math.max(4, clean.length - 4))}${clean.slice(-4)}`;
 }
-var LEGAL_VERSION = "1.0";
+var LEGAL_VERSION = "1.1";
 var authAttempts = /* @__PURE__ */ new Map();
 function checkRateLimit(req, res) {
   const ip = req.ip || req.socket.remoteAddress || "unknown";
@@ -1127,7 +1127,7 @@ function defaultPlans() {
       maxSnapshotsPerChat: 150,
       features: [
         "\u0633\u0642\u0641 \u0631\u0648\u0632\u0627\u0646\u0647 \u06F6\u06F5\u06F0\u066C\u06F0\u06F0\u06F0 \u062A\u0648\u06A9\u0646 \u0648 \u06F6\u06F5\u06F0 \u062F\u0631\u062E\u0648\u0627\u0633\u062A",
-        "\u062F\u0633\u062A\u0631\u0633\u06CC \u0622\u0632\u0627\u062F \u0628\u0647 \u062A\u0645\u0627\u0645 \u06F1\u06F2 \u0645\u062F\u0644 \u0645\u0631\u062C\u0639 \u0627\u0632 \u062C\u0645\u0644\u0647 Opus-5.5 \u0648 GPT-6.3-Astra",
+        "\u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0645\u062F\u0644\u200C\u0647\u0627\u06CC \u0645\u0631\u062C\u0639 \u0645\u062C\u0627\u0632 \u062F\u0631 \u0633\u0642\u0641 \u0628\u0648\u062F\u062C\u0647 \u0627\u0632 \u062C\u0645\u0644\u0647 Opus-5.5 \u0648 GPT-6.3-Astra",
         "\u0645\u0627\u0698\u0648\u0644 \u0634\u0628\u06CC\u0647\u200C\u0633\u0627\u0632\u06CC \u062F\u0627\u0648\u0631 #2 \u0648 \u062A\u062F\u0648\u06CC\u0646 \u0646\u0627\u0645\u0647 \u067E\u0627\u0633\u062E \u0628\u0647 \u062F\u0627\u0648\u0631\u0627\u0646 (Response Letter)",
         "\u062A\u062D\u0644\u06CC\u0644 \u067E\u06CC\u0648\u0633\u062A\u200C\u0647\u0627\u06CC \u062D\u062C\u06CC\u0645 PDF \u0648 \u0627\u06A9\u0633\u0644 \u0628\u0627 \u06F5\u06F0 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u062A\u062E\u0635\u0635\u06CC"
       ],
@@ -1177,7 +1177,7 @@ function defaultPlans() {
       features: [
         "\u0633\u0642\u0641 \u0631\u0648\u0632\u0627\u0646\u0647 \u06F1\u066C\u06F8\u06F0\u06F0\u066C\u06F0\u06F0\u06F0 \u062A\u0648\u06A9\u0646 \u0648 \u06F1\u066C\u06F8\u06F0\u06F0 \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u062F\u0631 \u062F\u0648\u0631\u0647 \u0641\u0635\u0644\u06CC",
         "\u0635\u062F\u0648\u0631 \u0641\u0627\u06A9\u062A\u0648\u0631 \u0631\u0633\u0645\u06CC \u0633\u0627\u0632\u0645\u0627\u0646\u06CC \u062C\u0647\u062A \u0627\u0631\u0627\u0626\u0647 \u0628\u0647 \u0645\u0639\u0627\u0648\u0646\u062A \u067E\u0698\u0648\u0647\u0634\u06CC \u062F\u0627\u0646\u0634\u06AF\u0627\u0647",
-        "\u062F\u0633\u062A\u0631\u0633\u06CC \u0646\u0627\u0645\u062D\u062F\u0648\u062F \u0628\u0647 \u062A\u0645\u0627\u0645 \u0645\u062F\u0644\u200C\u0647\u0627\u060C \u0642\u0627\u0644\u0628\u200C\u0647\u0627\u06CC \u0645\u062C\u0644\u0627\u062A \u0648 \u0645\u0647\u0627\u0631\u062A\u200C\u0647\u0627\u06CC \u062A\u062E\u0635\u0635\u06CC"
+        "\u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0645\u062F\u0644\u200C\u0647\u0627\u06CC \u0645\u062C\u0627\u0632\u060C \u0642\u0627\u0644\u0628\u200C\u0647\u0627\u06CC \u0645\u062C\u0644\u0627\u062A \u0648 \u0645\u0647\u0627\u0631\u062A\u200C\u0647\u0627 \u062F\u0631 \u0633\u0642\u0641 \u0628\u0648\u062F\u062C\u0647 \u0648 \u0633\u0647\u0645\u06CC\u0647"
       ],
       active: true,
       createdAt: baseDate
@@ -2204,19 +2204,19 @@ function updateUserQuotaOverride(userId, tokenLimit, requestLimit) {
   }
   writeAtomic2(QUOTAS_FILE, { ...cfg, overrides: nextOverrides });
 }
-function readUsageStore() {
+function readUsageStore(strict = false) {
   try {
     if (!fs3.existsSync(USAGE_FILE)) return { entries: [] };
     const parsed = JSON.parse(fs3.readFileSync(USAGE_FILE, "utf8"));
-    return {
-      entries: Array.isArray(parsed.entries) ? parsed.entries : []
-    };
+    if (strict && !Array.isArray(parsed.entries)) throw new Error("\u0633\u0627\u062E\u062A\u0627\u0631 \u062F\u0641\u062A\u0631 \u0645\u0635\u0631\u0641 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+    return { entries: Array.isArray(parsed.entries) ? parsed.entries : [] };
   } catch {
+    if (strict) throw new Error("\u062E\u0637\u0627 \u062F\u0631 \u062E\u0648\u0627\u0646\u062F\u0646 \u062F\u0641\u062A\u0631 \u0645\u0635\u0631\u0641.");
     return { entries: [] };
   }
 }
 function writeUsageStore(store) {
-  writeAtomic2(USAGE_FILE, { entries: store.entries.slice(-5e3) });
+  writeAtomic2(USAGE_FILE, { entries: store.entries });
 }
 function toUtcDateKey(isoOrDate) {
   const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
@@ -2456,6 +2456,9 @@ function buildAdminOverview(now = /* @__PURE__ */ new Date()) {
       inputTokens: entry.inputTokens,
       outputTokens: entry.outputTokens,
       quotaUnits: entry.quotaUnits,
+      customerCostToman: entry.customerCostToman,
+      customerTaxToman: entry.customerTaxToman,
+      accounting: entry.accounting,
       status: entry.status,
       userId: entry.userId,
       userName: owner?.name || "\u06A9\u0627\u0631\u0628\u0631 \u062D\u0630\u0641\u200C\u0634\u062F\u0647",
@@ -2721,7 +2724,7 @@ function buildUserServiceDesk(userId, now = /* @__PURE__ */ new Date()) {
   };
 }
 function reserveUsage(params) {
-  const store = readUsageStore();
+  const store = readUsageStore(true);
   const todayKey = toUtcDateKey(/* @__PURE__ */ new Date());
   const limits = getEffectiveLimitsForUser(params.userId);
   let todayTokens = 0;
@@ -2738,14 +2741,14 @@ function reserveUsage(params) {
       error: `\u0633\u0642\u0641 \u0631\u0648\u0632\u0627\u0646\u0647 \u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627 (${limits.requestLimit}) \u062A\u06A9\u0645\u06CC\u0644 \u0634\u062F\u0647 \u0627\u0633\u062A. \u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06CC \u0633\u0627\u0639\u062A \u06F0\u06F0:\u06F0\u06F0 UTC \u0627\u0646\u062C\u0627\u0645 \u0645\u06CC\u200C\u0634\u0648\u062F.`
     };
   }
-  if (todayTokens + params.estimatedInputTokens > limits.tokenLimit) {
+  if (todayTokens + params.estimatedInputTokens + params.reservedOutputTokens > limits.tokenLimit) {
     return {
       ok: false,
       error: `\u0633\u0642\u0641 \u0631\u0648\u0632\u0627\u0646\u0647 \u062A\u0648\u06A9\u0646\u200C\u0647\u0627 (${limits.tokenLimit.toLocaleString("fa-IR")}) \u0628\u0631\u0627\u06CC \u0627\u062C\u0631\u0627\u06CC \u0627\u06CC\u0646 \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u06A9\u0627\u0641\u06CC \u0646\u06CC\u0633\u062A.`
     };
   }
   const recordId = `srv-${crypto3.randomBytes(6).toString("hex")}`;
-  const safeModelId = KNOWN_MODEL_IDS2.includes(params.modelId) ? params.modelId : "claude-sonnet-5-5";
+  const safeModelId = params.modelId;
   const inputTokens = Math.max(0, Math.floor(params.estimatedInputTokens));
   store.entries.push({
     id: recordId,
@@ -2755,14 +2758,17 @@ function reserveUsage(params) {
     chatTitle: String(params.chatTitle || "\u06AF\u0641\u062A\u200C\u0648\u06AF\u0648\u06CC \u0645\u0642\u0627\u0644\u0647").slice(0, 120),
     modelId: safeModelId,
     inputTokens,
-    outputTokens: 0,
-    quotaUnits: inputTokens * (Number.isFinite(params.quotaMultiplier) ? params.quotaMultiplier : 1),
+    outputTokens: params.reservedOutputTokens,
+    customerCostToman: params.customerCostToman,
+    customerTaxToman: params.customerTaxToman,
+    accounting: "reserved",
+    quotaUnits: (inputTokens + params.reservedOutputTokens) * (Number.isFinite(params.quotaMultiplier) ? params.quotaMultiplier : 1),
     status: "reserved"
   });
   writeUsageStore(store);
   return { ok: true, recordId };
 }
-function finalizeUsage(recordId, inputTokens, outputTokens, quotaMultiplier, status) {
+function finalizeUsage(recordId, inputTokens, outputTokens, quotaMultiplier, status, financial) {
   const store = readUsageStore();
   const idx = store.entries.findIndex((e) => e.id === recordId);
   if (idx === -1) return;
@@ -2774,17 +2780,10 @@ function finalizeUsage(recordId, inputTokens, outputTokens, quotaMultiplier, sta
     inputTokens: safeIn,
     outputTokens: safeOut,
     quotaUnits: (safeIn + safeOut) * mult,
+    ...financial,
     status
   };
   writeUsageStore(store);
-}
-function handleGetUsage(req, res) {
-  const user = req.authUser;
-  if (!user?.id) {
-    res.status(401).json({ error: "\u0644\u0637\u0641\u0627\u064B \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u062E\u0648\u062F \u0634\u0648\u06CC\u062F." });
-    return;
-  }
-  res.json(buildUserUsageSummary(user.id));
 }
 
 // serverWorkspace.ts
@@ -3166,6 +3165,334 @@ var AI_MODELS = [
     quotaMultiplier: 1.5
   }
 ];
+var LEGACY_MODEL_MAP = {
+  specialist: "gpt-6-3-astra",
+  advanced: "gpt-6-2-sol",
+  balanced: "claude-sonnet-5-5",
+  "claude-opus-5-6": "claude-opus-5-5",
+  "claude-sonnet-5-6": "claude-sonnet-5-5",
+  lite: "claude-haiku-5-5",
+  "gemini-gpt-flash": "gemini-flash",
+  "gemini-3.5-flash-lite": "gemini-flash",
+  "gpt-6.1-terra": "gpt-6-1-terra",
+  "gpt-6.2-sol": "gpt-6-2-sol",
+  "gpt-6.3-astra": "gpt-6-3-astra",
+  "gapgpt/deepseek-v4.1-flash": "deepseek-v4-1-flash"
+};
+function normalizeModelId(rawId) {
+  if (!rawId) return DEFAULT_MODEL_ID;
+  if (AI_MODELS.some((m) => m.id === rawId)) return rawId;
+  return LEGACY_MODEL_MAP[rawId] || DEFAULT_MODEL_ID;
+}
+function getModelConfig(rawId) {
+  const id = normalizeModelId(rawId);
+  return AI_MODELS.find((m) => m.id === id) || AI_MODELS.find((m) => m.id === DEFAULT_MODEL_ID);
+}
+
+// serverCostGuard.ts
+import crypto5 from "node:crypto";
+import fs5 from "node:fs";
+import path5 from "node:path";
+
+// serverGapPricing.ts
+var GAPGPT_PRICING_URL = "https://gapgpt.ir/api/v1/pricing";
+var PRICE_TTL_MS = 6e4;
+var cache;
+var pending;
+var finitePrice = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0;
+function parseGapPricing(payload) {
+  const rows = Array.isArray(payload) ? payload : payload?.data;
+  if (!Array.isArray(rows)) throw new Error("\u067E\u0627\u0633\u062E \u062A\u0639\u0631\u0641\u0647 GapGPT \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
+  const valid = rows.filter((r) => !!r && typeof r.model_name === "string" && typeof r.model_type === "string" && typeof r.pricing_type === "string");
+  if (!valid.length) throw new Error("\u0641\u0647\u0631\u0633\u062A \u062A\u0639\u0631\u0641\u0647\u200C\u0647\u0627\u06CC GapGPT \u062E\u0627\u0644\u06CC \u0627\u0633\u062A.");
+  return valid;
+}
+function tokenPriceFor(rows, model) {
+  const matches = rows.filter((r) => r.model_name === model && r.model_type === "text" && r.pricing_type === "token");
+  if (matches.length !== 1 || !finitePrice(matches[0].input_token_price) || !finitePrice(matches[0].output_token_price) || matches[0].input_token_price <= 0 || matches[0].output_token_price <= 0) throw new Error("\u062A\u0639\u0631\u0641\u0647 \u062A\u0648\u06A9\u0646\u06CC \u0645\u0639\u062A\u0628\u0631 \u0627\u06CC\u0646 \u0645\u062F\u0644 \u0645\u0648\u062C\u0648\u062F \u0646\u06CC\u0633\u062A.");
+  return { inputUsd: matches[0].input_token_price, outputUsd: matches[0].output_token_price };
+}
+async function getGapPricing() {
+  if (cache && Date.now() - cache.fetchedAt < PRICE_TTL_MS) return cache;
+  if (!pending) {
+    pending = (async () => {
+      const res = await fetch(GAPGPT_PRICING_URL, {
+        headers: { Accept: "application/json" },
+        redirect: "error",
+        signal: AbortSignal.timeout(1e4)
+      });
+      if (!res.ok) throw new Error(`GapGPT pricing: HTTP ${res.status}`);
+      const data = parseGapPricing(await res.json());
+      cache = { data, fetchedAt: Date.now() };
+      return cache;
+    })().finally(() => {
+      pending = void 0;
+    });
+  }
+  return pending;
+}
+
+// serverExchangeRate.ts
+var WALLEX_MARKETS_URL = "https://api.wallex.ir/v1/markets";
+var FX_TTL_MS = 3e4;
+var quote;
+var pending2;
+function positive(v) {
+  const n = typeof v === "number" || typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+  if (!Number.isFinite(n) || n <= 0 || n > 1e12) throw new Error("\u0646\u0631\u062E \u062A\u062A\u0631 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+  return n;
+}
+function parseWallexQuote(payload, now = Date.now()) {
+  const data = payload;
+  const market = data?.result?.symbols?.USDTTMN;
+  if (data?.success !== true || market?.symbol !== "USDTTMN" || market.baseAsset !== "USDT" || market.quoteAsset !== "TMN") {
+    throw new Error("\u0628\u0627\u0632\u0627\u0631 \u062A\u062A\u0631/\u062A\u0648\u0645\u0627\u0646 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
+  }
+  const ask = positive(market.stats?.askPrice), bid = positive(market.stats?.bidPrice), last = positive(market.stats?.lastPrice);
+  if (ask < bid || ask / bid > 1.1 || Math.max(ask, last) / Math.min(ask, last) > 1.1) {
+    throw new Error("\u0627\u062E\u062A\u0644\u0627\u0641 \u0642\u06CC\u0645\u062A \u0628\u0627\u0632\u0627\u0631 \u062A\u062A\u0631 \u063A\u06CC\u0631\u0639\u0627\u062F\u06CC \u0627\u0633\u062A.");
+  }
+  return { buyToman: Math.ceil(Math.max(ask, last)), lastToman: last, fetchedAt: now, source: "Wallex USDTTMN" };
+}
+async function getExchangeQuote() {
+  if (quote && Date.now() - quote.fetchedAt < FX_TTL_MS) return quote;
+  if (!pending2) {
+    pending2 = (async () => {
+      const response = await fetch(WALLEX_MARKETS_URL, {
+        headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+        signal: AbortSignal.timeout(8e3),
+        redirect: "error"
+      });
+      if (!response.ok) throw new Error(`Wallex: HTTP ${response.status}`);
+      quote = parseWallexQuote(await response.json());
+      return quote;
+    })().finally(() => {
+      pending2 = void 0;
+    });
+  }
+  return pending2;
+}
+function effectiveTomanPerUsd(q, safetyMarginPct = 10, costFloorToman = 0) {
+  if (!Number.isFinite(safetyMarginPct) || safetyMarginPct < 0 || safetyMarginPct > 100 || !Number.isFinite(costFloorToman) || costFloorToman < 0) throw new Error("\u062A\u0646\u0638\u06CC\u0645 \u062A\u0628\u062F\u06CC\u0644 \u0627\u0631\u0632 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+  return Math.ceil(Math.max(q.buyToman * (100 + safetyMarginPct) / 100, costFloorToman));
+}
+
+// serverCostGuard.ts
+var WINDOW_MS = 30 * 24 * 60 * 60 * 1e3;
+var isMoney = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1e12;
+var isPositiveInteger = (n) => typeof n === "number" && Number.isSafeInteger(n) && n > 0 && n <= 1e7;
+function parseCostPolicy(raw) {
+  if (!raw) throw new Error("\u0633\u06CC\u0627\u0633\u062A \u0628\u0648\u062F\u062C\u0647 \u0648 \u062A\u0639\u0631\u0641\u0647 AI \u062F\u0631 \u0633\u0631\u0648\u0631 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A.");
+  const p = JSON.parse(raw);
+  if (!p || !isMoney(p.globalBudgetToman) || p.globalBudgetToman <= 0 || !isMoney(p.freeUserBudgetToman) || !isMoney(p.adminBudgetToman) || typeof p.paidRevenueFraction !== "number" || !Number.isFinite(p.paidRevenueFraction) || p.paidRevenueFraction <= 0 || p.paidRevenueFraction > 1 || !p.models || typeof p.models !== "object" || Array.isArray(p.models) || p.tomanPerUsd !== void 0 && (!isMoney(p.tomanPerUsd) || p.tomanPerUsd <= 0) || p.fxSafetyMarginPct !== void 0 && (typeof p.fxSafetyMarginPct !== "number" || !Number.isFinite(p.fxSafetyMarginPct) || p.fxSafetyMarginPct < 0 || p.fxSafetyMarginPct > 100) || p.maxInputTokens !== void 0 && !isPositiveInteger(p.maxInputTokens) || p.maxOutputTokens !== void 0 && !isPositiveInteger(p.maxOutputTokens)) {
+    throw new Error("\u0633\u06CC\u0627\u0633\u062A \u0647\u0632\u06CC\u0646\u0647 AI \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+  }
+  return p;
+}
+function getTariff(policy, model, now = Date.now()) {
+  if (!Object.hasOwn(policy.models, model)) throw new Error("\u062A\u0639\u0631\u0641\u0647 \u0645\u0639\u062A\u0628\u0631 \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0645\u062F\u0644 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A.");
+  const tariff = policy.models[model];
+  if (!tariff || !isMoney(tariff.inputTomanPerMillion) || tariff.inputTomanPerMillion <= 0 || !isMoney(tariff.outputTomanPerMillion) || tariff.outputTomanPerMillion <= 0 || !isPositiveInteger(tariff.maxInputTokens) || !isPositiveInteger(tariff.maxOutputTokens) || !Number.isFinite(Date.parse(tariff.validUntil)) || Date.parse(tariff.validUntil) <= now || tariff.imageInputTokensUpperBound !== void 0 && !isPositiveInteger(tariff.imageInputTokensUpperBound)) {
+    throw new Error("\u062A\u0639\u0631\u0641\u0647 \u06CC\u0627 \u0633\u0642\u0641 \u062A\u0648\u06A9\u0646 \u0627\u06CC\u0646 \u0645\u062F\u0644 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u06CC\u0627 \u0645\u0646\u0642\u0636\u06CC \u0627\u0633\u062A.");
+  }
+  return tariff;
+}
+async function resolveModelTariff(policy, model) {
+  const override = Object.hasOwn(policy.models, model) ? getTariff(policy, model) : void 0;
+  if (!policy.maxInputTokens || !policy.maxOutputTokens) throw new Error("\u0633\u0642\u0641 \u062A\u0648\u06A9\u0646 \u0633\u0631\u0648\u0631 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A.");
+  const [snapshot, exchange] = await Promise.all([getGapPricing(), getExchangeQuote()]);
+  const exchangeToman = effectiveTomanPerUsd(exchange, policy.fxSafetyMarginPct ?? 10, policy.tomanPerUsd);
+  const rate = tokenPriceFor(snapshot.data, model);
+  const tariff = {
+    inputTomanPerMillion: Math.max(Math.ceil(rate.inputUsd * exchangeToman), override?.inputTomanPerMillion ?? 0),
+    outputTomanPerMillion: Math.max(Math.ceil(rate.outputUsd * exchangeToman), override?.outputTomanPerMillion ?? 0),
+    maxInputTokens: Math.min(policy.maxInputTokens, override?.maxInputTokens ?? policy.maxInputTokens),
+    maxOutputTokens: Math.min(policy.maxOutputTokens, override?.maxOutputTokens ?? policy.maxOutputTokens),
+    imageInputTokensUpperBound: override?.imageInputTokensUpperBound,
+    validUntil: new Date(Math.min(snapshot.fetchedAt + PRICE_TTL_MS, exchange.fetchedAt + FX_TTL_MS, override ? Date.parse(override.validUntil) : Infinity)).toISOString(),
+    usdInputRate: rate.inputUsd,
+    usdOutputRate: rate.outputUsd,
+    effectiveFxToman: exchangeToman,
+    fxFetchedAt: new Date(exchange.fetchedAt).toISOString()
+  };
+  return getTariff({ ...policy, models: { [model]: tariff } }, model);
+}
+function calculateCost(tariff, inputTokens, outputTokens) {
+  if (!Number.isSafeInteger(inputTokens) || inputTokens < 0 || !Number.isSafeInteger(outputTokens) || outputTokens < 0) throw new Error("\u0645\u0635\u0631\u0641 \u062A\u0648\u06A9\u0646 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+  const cost = Math.ceil(inputTokens * tariff.inputTomanPerMillion / 1e6 + outputTokens * tariff.outputTomanPerMillion / 1e6);
+  if (!Number.isSafeInteger(cost)) throw new Error("\u0647\u0632\u06CC\u0646\u0647 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+  return cost;
+}
+var SERVICE_FEE_PERCENT = 7;
+var TAX_PERCENT = 10;
+function retailPrice(baseCostToman) {
+  if (!Number.isSafeInteger(baseCostToman) || baseCostToman < 0) throw new Error("\u0645\u0628\u0644\u063A \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+  const preTaxToman = Math.ceil(baseCostToman * (100 + SERVICE_FEE_PERCENT) / 100);
+  const taxToman = Math.ceil(preTaxToman * TAX_PERCENT / 100);
+  return { preTaxToman, taxToman, totalToman: preTaxToman + taxToman };
+}
+function maxCostForRetailBudget(budget) {
+  let candidate = Math.max(0, Math.floor(budget / 1.177));
+  while (candidate > 0 && retailPrice(candidate).totalToman > budget) candidate--;
+  return candidate;
+}
+function estimateInputLimit(system, steps, tariff) {
+  let tokens = 128 + Buffer.byteLength(system, "utf8");
+  for (const step of steps) {
+    tokens += 64;
+    if (!Array.isArray(step.content)) throw new Error("\u0633\u0627\u062E\u062A\u0627\u0631 \u067E\u06CC\u0627\u0645 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+    for (const block of step.content) {
+      if (block.type === "text" && typeof block.text === "string") {
+        tokens += 16 + Buffer.byteLength(block.text, "utf8");
+      } else if (block.type === "image") {
+        if (!tariff.imageInputTokensUpperBound) throw new Error("\u0633\u0642\u0641 \u0647\u0632\u06CC\u0646\u0647 \u0648\u0631\u0648\u062F\u06CC \u062A\u0635\u0648\u06CC\u0631 \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0645\u062F\u0644 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A.");
+        tokens += tariff.imageInputTokensUpperBound;
+      } else {
+        throw new Error("\u0646\u0648\u0639 \u0648\u0631\u0648\u062F\u06CC \u0628\u062F\u0648\u0646 \u062A\u0639\u0631\u0641\u0647 \u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+      }
+    }
+  }
+  if (tokens > tariff.maxInputTokens) throw new Error("\u062D\u062C\u0645 \u0648\u0631\u0648\u062F\u06CC \u0627\u0632 \u0633\u0642\u0641 \u0627\u0645\u0646 \u0627\u06CC\u0646 \u0645\u062F\u0644 \u0628\u06CC\u0634\u062A\u0631 \u0627\u0633\u062A\u061B \u0645\u062A\u0646 \u0631\u0627 \u0628\u0647 \u0686\u0646\u062F \u0628\u062E\u0634 \u062A\u0642\u0633\u06CC\u0645 \u06A9\u0646\u06CC\u062F.");
+  return tokens;
+}
+function monthlyUserBudget(policy, user) {
+  if (user.role === "admin") return Math.floor(policy.adminBudgetToman);
+  const price = user.planPriceToman;
+  if (price === void 0 || !isMoney(price) || price <= 0) return Math.floor(policy.freeUserBudgetToman);
+  const months = user.billingCycle === "yearly" ? 12 : user.billingCycle === "quarterly" ? 3 : 1;
+  return Math.floor(price * policy.paidRevenueFraction / months);
+}
+var CostLedger = class {
+  constructor(filename) {
+    this.filename = filename;
+  }
+  read() {
+    if (!fs5.existsSync(this.filename)) return [];
+    const data = JSON.parse(fs5.readFileSync(this.filename, "utf8"));
+    if (!Array.isArray(data) || !data.every((x) => x && typeof x.id === "string" && typeof x.userId === "string" && typeof x.model === "string" && Number.isFinite(Date.parse(x.createdAt)) && isMoney(x.reservedToman) && isMoney(x.chargedToman) && isPositiveInteger(x.inputLimit) && isPositiveInteger(x.outputLimit) && ["reserved", "reported", "unreported", "cancelled"].includes(x.state))) throw new Error("\u062F\u0641\u062A\u0631 \u0647\u0632\u06CC\u0646\u0647 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+    return data;
+  }
+  write(entries) {
+    fs5.mkdirSync(path5.dirname(this.filename), { recursive: true, mode: 448 });
+    const tmp = this.filename + "." + crypto5.randomBytes(8).toString("hex") + ".tmp";
+    try {
+      fs5.writeFileSync(tmp, JSON.stringify(entries), { mode: 384, flag: "wx" });
+      fs5.renameSync(tmp, this.filename);
+    } finally {
+      if (fs5.existsSync(tmp)) fs5.unlinkSync(tmp);
+    }
+  }
+  locked(work) {
+    fs5.mkdirSync(path5.dirname(this.filename), { recursive: true, mode: 448 });
+    const lock = this.filename + ".lock";
+    const fd = fs5.openSync(lock, "wx", 384);
+    try {
+      return work();
+    } finally {
+      fs5.closeSync(fd);
+      fs5.unlinkSync(lock);
+    }
+  }
+  totals(entries, userId, now) {
+    const active = entries.filter((e) => e.state !== "cancelled" && (e.state === "reserved" || Date.parse(e.createdAt) >= now - WINDOW_MS));
+    return {
+      globalSpentToman: active.reduce((s, e) => s + e.chargedToman, 0),
+      userSpentToman: active.filter((e) => e.userId === userId).reduce((s, e) => s + (e.customerChargedToman ?? retailPrice(e.chargedToman).totalToman), 0),
+      customerTotalToman: active.reduce((s, e) => s + (e.customerChargedToman ?? retailPrice(e.chargedToman).totalToman), 0),
+      unreportedCount: active.filter((e) => e.state === "unreported" || e.state === "reserved").length,
+      unreportedUserCount: active.filter((e) => e.userId === userId && (e.state === "unreported" || e.state === "reserved")).length
+    };
+  }
+  summary(userId, now = Date.now()) {
+    return this.totals(this.read(), userId, now);
+  }
+  reserve(options) {
+    return this.locked(() => {
+      const { userId, model, tariff, inputLimit, outputLimit, globalBudgetToman, userBudgetToman } = options;
+      const now = options.now ?? Date.now();
+      if (!isPositiveInteger(inputLimit) || !isPositiveInteger(outputLimit) || inputLimit > tariff.maxInputTokens || outputLimit > tariff.maxOutputTokens) throw new Error("\u0633\u0642\u0641 \u062A\u0648\u06A9\u0646 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+      const entries = this.read();
+      const totals = this.totals(entries, userId, now);
+      const cost = calculateCost(tariff, inputLimit, outputLimit);
+      const customerCharge = retailPrice(cost).totalToman;
+      if (totals.globalSpentToman + cost > globalBudgetToman) throw new Error("\u0628\u0648\u062F\u062C\u0647 \u06F3\u06F0 \u0631\u0648\u0632\u0647 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC \u06A9\u0644 \u0633\u0627\u0645\u0627\u0646\u0647 \u06A9\u0627\u0641\u06CC \u0646\u06CC\u0633\u062A.");
+      if (totals.userSpentToman + customerCharge > userBudgetToman) throw new Error("\u0628\u0648\u062F\u062C\u0647 \u06F3\u06F0 \u0631\u0648\u0632\u0647 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC \u062D\u0633\u0627\u0628 \u0634\u0645\u0627 \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u06A9\u0627\u0641\u06CC \u0646\u06CC\u0633\u062A.");
+      const entry = {
+        id: crypto5.randomUUID(),
+        userId,
+        model,
+        createdAt: new Date(now).toISOString(),
+        inputLimit,
+        outputLimit,
+        tariff: { ...tariff },
+        reservedToman: cost,
+        chargedToman: cost,
+        customerReservedToman: customerCharge,
+        customerChargedToman: customerCharge,
+        state: "reserved"
+      };
+      this.write([...entries, entry]);
+      return entry;
+    });
+  }
+  settle(id, usage) {
+    return this.locked(() => {
+      const entries = this.read();
+      const e = entries.find((x) => x.id === id);
+      if (!e) throw new Error("\u0631\u0632\u0631\u0648 \u0647\u0632\u06CC\u0646\u0647 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F.");
+      if (e.state !== "reserved") return e;
+      if (usage) {
+        e.chargedToman = calculateCost(e.tariff, usage.inputTokens, usage.outputTokens);
+        e.customerChargedToman = retailPrice(e.chargedToman).totalToman;
+        e.usage = usage;
+        e.state = "reported";
+      } else {
+        e.state = "unreported";
+      }
+      this.write(entries);
+      return e;
+    });
+  }
+  // Cancel only when the caller knows no upstream request was sent.
+  cancelUnsent(id) {
+    return this.locked(() => {
+      const entries = this.read();
+      const e = entries.find((x) => x.id === id);
+      if (e?.state !== "reserved") return;
+      e.state = "cancelled";
+      e.chargedToman = 0;
+      e.customerChargedToman = 0;
+      this.write(entries);
+    });
+  }
+};
+function parseProviderUsage(raw) {
+  if (!raw || typeof raw !== "object") return void 0;
+  const u = raw;
+  const input = u.prompt_tokens, output = u.completion_tokens;
+  if (typeof input !== "number" || !Number.isSafeInteger(input) || input <= 0 || typeof output !== "number" || !Number.isSafeInteger(output) || output < 0) return void 0;
+  if (typeof u.total_tokens === "number" && u.total_tokens !== input + output) return void 0;
+  return { inputTokens: input, outputTokens: output };
+}
+var costLedger = new CostLedger(path5.resolve(process.cwd(), ".data", "ai-cost-ledger.json"));
+var policyFile = path5.resolve(process.cwd(), ".data", "ai-cost-policy.json");
+function readCostPolicy() {
+  return parseCostPolicy(fs5.existsSync(policyFile) ? fs5.readFileSync(policyFile, "utf8") : process.env.DANORA_AI_COST_POLICY);
+}
+function saveCostPolicy(raw) {
+  const policy = parseCostPolicy(JSON.stringify(raw));
+  if (!policy.maxInputTokens || !policy.maxOutputTokens) throw new Error("\u0633\u0642\u0641 \u0648\u0631\u0648\u062F\u06CC \u0648 \u062E\u0631\u0648\u062C\u06CC \u0628\u0627\u06CC\u062F \u0645\u0634\u062E\u0635 \u0628\u0627\u0634\u062F.");
+  for (const model of Object.keys(policy.models)) getTariff(policy, model);
+  fs5.mkdirSync(path5.dirname(policyFile), { recursive: true, mode: 448 });
+  const tmp = policyFile + "." + crypto5.randomBytes(8).toString("hex") + ".tmp";
+  try {
+    fs5.writeFileSync(tmp, JSON.stringify(policy, null, 2), { flag: "wx", mode: 384 });
+    fs5.renameSync(tmp, policyFile);
+  } finally {
+    if (fs5.existsSync(tmp)) fs5.unlinkSync(tmp);
+  }
+  return policy;
+}
 
 // server.ts
 var app = express();
@@ -3179,10 +3506,6 @@ var ALLOWED_IMAGE_MIMES = /* @__PURE__ */ new Set([
   "image/gif"
 ]);
 var ALLOWED_DOC_MIMES = /* @__PURE__ */ new Set(["application/pdf"]);
-function approxTokens(text) {
-  if (!text) return 0;
-  return Math.max(1, Math.ceil(text.length / 3.2));
-}
 function buildMarkdownTable(rows) {
   const cleaned = rows.filter((r) => Array.isArray(r) && r.some((cell) => String(cell ?? "").trim() !== "")).slice(0, 120);
   if (cleaned.length === 0) return "";
@@ -3201,7 +3524,7 @@ function buildMarkdownTable(rows) {
   return lines.join("\n");
 }
 function sanitizeFileName(name) {
-  return path5.basename(String(name || "file")).slice(0, 160);
+  return path6.basename(String(name || "file")).slice(0, 160);
 }
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, hasKey: Boolean(getGapGptApiKey()) });
@@ -3209,224 +3532,78 @@ app.get("/api/health", (_req, res) => {
 app.get("/api/platform/config", (_req, res) => {
   res.json(getPublicPlatformConfig());
 });
-var cachedPricingData = null;
-var PRICING_CACHE_TTL = 24 * 60 * 60 * 1e3;
 app.get("/api/models/pricing", async (_req, res) => {
-  const fallbackData = [
-    {
-      model_name: "glm-5.4",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 1.4,
-      output_token_price: 4.4,
-      provider: "Z.ai"
-    },
-    {
-      model_name: "kimi-3",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 3,
-      output_token_price: 15,
-      provider: "Moonshot AI"
-    },
-    {
-      model_name: "qwen3.8-flash",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 0.15,
-      output_token_price: 0.47,
-      provider: "Alibaba"
-    },
-    {
-      model_name: "deepseek-v4-pro",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 1.74,
-      output_token_price: 3.48,
-      provider: "DeepSeek"
-    },
-    {
-      model_name: "deepseek-v4.1-flash",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 0.15,
-      output_token_price: 0.6,
-      provider: "DeepSeek"
-    },
-    {
-      model_name: "grok-4.7",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 2,
-      output_token_price: 6,
-      provider: "xAI"
-    },
-    {
-      model_name: "gemini-4-carbon",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 4,
-      output_token_price: 20,
-      provider: "Google"
-    },
-    {
-      model_name: "gemini-4-argon",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 4,
-      output_token_price: 20,
-      provider: "Google"
-    },
-    {
-      model_name: "gemini-3.1-pro-preview",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 2,
-      output_token_price: 12,
-      provider: "Google"
-    },
-    {
-      model_name: "gemini-helium",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 1.5,
-      output_token_price: 7.5,
-      provider: "Google"
-    },
-    {
-      model_name: "gemini-3.8-flash",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 0.75,
-      output_token_price: 3.75,
-      provider: "Google"
-    },
-    {
-      model_name: "gemini-3.5-flash-lite",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 0.3,
-      output_token_price: 2.5,
-      provider: "Google"
-    },
-    {
-      model_name: "claude-fable-5-2",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 8,
-      output_token_price: 40,
-      provider: "Anthropic"
-    },
-    {
-      model_name: "claude-opus-5-6",
-      model_type: "multimodal",
-      pricing_type: "standard",
-      input_token_price: 4,
-      output_token_price: 20,
-      provider: "Anthropic"
-    },
-    {
-      model_name: "claude-sonnet-5-6",
-      model_type: "multimodal",
-      pricing_type: "standard",
-      input_token_price: 2,
-      output_token_price: 10,
-      provider: "Anthropic"
-    },
-    {
-      model_name: "claude-haiku-5-5",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 0.1,
-      output_token_price: 0.5,
-      provider: "Anthropic"
-    },
-    {
-      model_name: "gpt-6.3-astra",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 8,
-      output_token_price: 40,
-      provider: "OpenAI"
-    },
-    {
-      model_name: "gpt-6.2-sol",
-      model_type: "multimodal",
-      pricing_type: "standard",
-      input_token_price: 2,
-      output_token_price: 10,
-      provider: "OpenAI"
-    },
-    {
-      model_name: "gpt-6.1-terra",
-      model_type: "multimodal",
-      pricing_type: "standard",
-      input_token_price: 1,
-      output_token_price: 5,
-      provider: "OpenAI"
-    },
-    {
-      model_name: "gapgpt/deepseek-v4.1-flash",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 0.14,
-      output_token_price: 0.55,
-      provider: "GapGPT"
-    },
-    {
-      model_name: "gapgpt-gemma-26b-a4b",
-      model_type: "text",
-      pricing_type: "standard",
-      input_token_price: 0.08,
-      output_token_price: 0.32,
-      provider: "GapGPT"
-    },
-    {
-      model_name: "gpt-6-luna",
-      model_type: "multimodal",
-      pricing_type: "standard",
-      input_token_price: 0.1,
-      output_token_price: 0.5,
-      provider: "OpenAI"
-    }
-  ];
-  const now = Date.now();
-  if (cachedPricingData && now - cachedPricingData.timestamp < PRICING_CACHE_TTL) {
-    res.json({ data: cachedPricingData.data, cached: true });
-    return;
-  }
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1e4);
-    const apiRes = await fetch("https://gapgpt.ir/api/v1/pricing", {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-        "Accept": "application/json"
-      },
-      signal: controller.signal
-    });
-    clearTimeout(timer);
-    if (apiRes.ok) {
-      const json = await apiRes.json();
-      const modelsList = Array.isArray(json) ? json : json && typeof json === "object" && "data" in json && Array.isArray(json.data) ? json.data : json && typeof json === "object" && "models" in json && Array.isArray(json.models) ? json.models : [];
-      if (Array.isArray(modelsList) && modelsList.length > 0) {
-        const data = fallbackData.map((fallback) => {
-          const live = modelsList.find((entry) => entry?.model_name === fallback.model_name);
-          return live ? { ...fallback, ...live } : fallback;
-        });
-        cachedPricingData = { data, timestamp: now };
-        res.json({ data });
-        return;
-      }
+    const [snapshot, exchange] = await Promise.all([getGapPricing(), getExchangeQuote()]);
+    let policy;
+    try {
+      policy = readCostPolicy();
+    } catch {
     }
-  } catch (err) {
-    console.error("Failed to fetch GapGPT pricing:", err);
+    const fxToman = effectiveTomanPerUsd(exchange, policy?.fxSafetyMarginPct ?? 10, policy?.tomanPerUsd);
+    const data = snapshot.data.map((row) => {
+      let inputTomanPerMillion = null, outputTomanPerMillion = null;
+      try {
+        const rate = tokenPriceFor(snapshot.data, row.model_name);
+        if (policy) {
+          const tariff = policy.models[row.model_name];
+          if (tariff && Date.parse(tariff.validUntil) <= Date.now()) throw new Error("expired policy");
+          inputTomanPerMillion = Math.max(Math.ceil(rate.inputUsd * fxToman), tariff?.inputTomanPerMillion ?? 0);
+          outputTomanPerMillion = Math.max(Math.ceil(rate.outputUsd * fxToman), tariff?.outputTomanPerMillion ?? 0);
+        } else {
+          inputTomanPerMillion = Math.ceil(rate.inputUsd * fxToman);
+          outputTomanPerMillion = Math.ceil(rate.outputUsd * fxToman);
+        }
+      } catch {
+      }
+      const input = inputTomanPerMillion === null ? null : retailPrice(inputTomanPerMillion);
+      const output = outputTomanPerMillion === null ? null : retailPrice(outputTomanPerMillion);
+      const { input_token_price: _inputUsd, output_token_price: _outputUsd, cached_input_price: _cachedUsd, ...publicRow } = row;
+      return {
+        ...publicRow,
+        inputTomanPerMillion: input?.totalToman ?? null,
+        outputTomanPerMillion: output?.totalToman ?? null,
+        inputPreTaxToman: input?.preTaxToman ?? null,
+        outputPreTaxToman: output?.preTaxToman ?? null,
+        inputTaxToman: input?.taxToman ?? null,
+        outputTaxToman: output?.taxToman ?? null
+      };
+    });
+    res.json({
+      data,
+      currency: "USD",
+      tokenUnit: 1e6,
+      fetchedAt: new Date(snapshot.fetchedAt).toISOString(),
+      exchange: { buyToman: exchange.buyToman, lastToman: exchange.lastToman, fetchedAt: exchange.fetchedAt, source: exchange.source },
+      budgetConfigured: Boolean(policy),
+      taxPct: TAX_PERCENT
+    });
+  } catch {
+    res.status(503).json({ error: "\u062A\u0639\u0631\u0641\u0647 \u0631\u0633\u0645\u06CC GapGPT \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A\u061B \u0642\u06CC\u0645\u062A \u062C\u0627\u06CC\u06AF\u0632\u06CC\u0646 \u062A\u062E\u0645\u06CC\u0646\u06CC \u0646\u0645\u0627\u06CC\u0634 \u062F\u0627\u062F\u0647 \u0646\u0645\u06CC\u200C\u0634\u0648\u062F." });
   }
-  if (cachedPricingData) {
-    res.json({ data: cachedPricingData.data, stale: true });
-    return;
+});
+app.get("/api/models/quote", requireAuth, async (req, res) => {
+  try {
+    const id = String(req.query.modelId || "");
+    const model = AI_MODELS.find((m) => m.id === id);
+    const user = req.authUser;
+    const summary = user.subscriptionSummary ?? resolveUserSubscriptionSummary(user);
+    if (!model || isModelDisabledByAdmin(id) || user.role !== "admin" && model.powerRank > summary.allowedPowerRank) {
+      res.status(403).json({ error: "\u0645\u062F\u0644 \u062F\u0631 \u0627\u0634\u062A\u0631\u0627\u06A9 \u0641\u0639\u0644\u06CC \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A." });
+      return;
+    }
+    const tariff = await resolveModelTariff(readCostPolicy(), model.apiModel);
+    res.json({
+      modelId: id,
+      input: retailPrice(tariff.inputTomanPerMillion),
+      output: retailPrice(tariff.outputTomanPerMillion),
+      taxPct: TAX_PERCENT,
+      validUntil: tariff.validUntil,
+      tokenUnit: 1e6
+    });
+  } catch {
+    res.status(503).json({ error: "\u062A\u0639\u0631\u0641\u0647 \u0645\u0639\u062A\u0628\u0631 \u0627\u06CC\u0646 \u0645\u062F\u0644 \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
   }
-  res.json({ data: fallbackData, fallback: true });
 });
 app.get("/api/alerts/active", requireAuth, (req, res) => {
   const user = req.authUser;
@@ -3463,7 +3640,77 @@ app.post("/api/auth/login", handleLogin);
 app.get("/api/auth/me", requireAuth, handleGetMe);
 app.put("/api/auth/profile", requireAuth, handleUpdateProfile);
 app.post("/api/auth/logout", requireAuth, handleLogout);
-app.get("/api/usage", requireAuth, handleGetUsage);
+app.get("/api/usage", requireAuth, (req, res) => {
+  const user = req.authUser;
+  const usage = buildUserUsageSummary(user.id);
+  let aiBudget = { configured: false };
+  try {
+    const policy = readCostPolicy();
+    const { plan } = resolveActiveSubscriptionForUser(user.id);
+    const budgetToman = monthlyUserBudget(policy, { role: user.role, planPriceToman: plan?.priceToman, billingCycle: plan?.billingCycle });
+    const totals = costLedger.summary(user.id);
+    aiBudget = {
+      configured: true,
+      budgetToman,
+      spentOrReservedToman: totals.userSpentToman,
+      remainingToman: Math.max(0, budgetToman - totals.userSpentToman),
+      windowDays: 30,
+      unreportedCount: totals.unreportedUserCount
+    };
+  } catch {
+  }
+  res.json({ ...usage, aiBudget });
+});
+app.get("/api/usage/ai-budget", requireAuth, (req, res) => {
+  try {
+    const user = req.authUser;
+    const policy = readCostPolicy();
+    const { plan } = resolveActiveSubscriptionForUser(user.id);
+    const budgetToman = monthlyUserBudget(policy, { role: user.role, planPriceToman: plan?.priceToman, billingCycle: plan?.billingCycle });
+    const totals = costLedger.summary(user.id);
+    res.json({ budgetToman, spentOrReservedToman: totals.userSpentToman, remainingToman: Math.max(0, budgetToman - totals.userSpentToman), windowDays: 30, unreportedCount: totals.unreportedUserCount });
+  } catch {
+    res.status(503).json({ error: "\u0633\u06CC\u0627\u0633\u062A \u0628\u0648\u062F\u062C\u0647 AI \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u06CC\u0627 \u062F\u0641\u062A\u0631 \u0647\u0632\u06CC\u0646\u0647 \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
+  }
+});
+app.get("/api/admin/ai-costs", requireAuth, requireAdmin, async (_req, res) => {
+  let policy = null;
+  try {
+    policy = readCostPolicy();
+  } catch {
+  }
+  let exchange = null;
+  try {
+    const q = await getExchangeQuote();
+    exchange = { ...q, effectiveTomanPerUsd: effectiveTomanPerUsd(q, policy?.fxSafetyMarginPct ?? 10, policy?.tomanPerUsd) };
+  } catch {
+  }
+  try {
+    const totals = costLedger.summary("");
+    res.json({
+      configured: Boolean(policy),
+      policy,
+      exchange,
+      globalBudgetToman: policy?.globalBudgetToman ?? 0,
+      globalSpentOrReservedToman: totals.globalSpentToman,
+      unreportedCount: totals.unreportedCount,
+      windowDays: 30,
+      customerTotalToman: totals.customerTotalToman,
+      serviceFeePct: SERVICE_FEE_PERCENT,
+      taxPct: TAX_PERCENT
+    });
+  } catch {
+    res.status(503).json({ error: "\u062F\u0641\u062A\u0631 \u0647\u0632\u06CC\u0646\u0647 \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A\u061B \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0645\u062F\u0644 \u0645\u062A\u0648\u0642\u0641 \u0627\u0633\u062A." });
+  }
+});
+app.put("/api/admin/ai-cost-policy", requireAuth, requireAdmin, (req, res) => {
+  try {
+    const policy = saveCostPolicy(req.body);
+    res.json({ policy });
+  } catch {
+    res.status(400).json({ error: "\u0628\u0648\u062F\u062C\u0647\u060C \u0636\u0631\u06CC\u0628 \u062F\u0631\u0622\u0645\u062F\u060C \u0633\u0642\u0641 \u062A\u0648\u06A9\u0646 \u06CC\u0627 \u062A\u0639\u0631\u0641\u0647 \u0627\u062E\u062A\u0635\u0627\u0635\u06CC \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A." });
+  }
+});
 app.get("/api/account/service-desk", requireAuth, (req, res) => {
   const user = req.authUser;
   if (!user) {
@@ -3875,6 +4122,91 @@ app.post("/api/citations/verify", requireAuth, async (req, res) => {
   const results = await Promise.all(entries.map((entry) => verifyOne(entry)));
   res.json({ results });
 });
+async function reserveModelCall(req, res, options) {
+  const user = req.authUser;
+  if (!user) {
+    res.status(401).json({ error: "\u0627\u0628\u062A\u062F\u0627 \u0648\u0627\u0631\u062F \u0634\u0648\u06CC\u062F." });
+    return null;
+  }
+  const summary = user.subscriptionSummary ?? resolveUserSubscriptionSummary(user);
+  if (user.role !== "admin" && getModelPowerRankServer(options.displayModelId) > summary.allowedPowerRank) {
+    res.status(403).json({ error: "\u0627\u06CC\u0646 \u0645\u062F\u0644 \u062F\u0631 \u0627\u0634\u062A\u0631\u0627\u06A9 \u0641\u0639\u0644\u06CC \u0634\u0645\u0627 \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A." });
+    return null;
+  }
+  let costReservation;
+  try {
+    const policy = readCostPolicy();
+    const tariff = await resolveModelTariff(policy, options.model);
+    if (res.destroyed || req.aborted) return null;
+    const inputLimit = estimateInputLimit(options.systemInstruction, options.inputSteps, tariff);
+    const { plan } = resolveActiveSubscriptionForUser(user.id);
+    const userBudget = monthlyUserBudget(policy, { role: user.role, planPriceToman: plan?.priceToman, billingCycle: plan?.billingCycle });
+    const totals = costLedger.summary(user.id);
+    const limits = getEffectiveLimitsForUser(user.id, user.accountType);
+    const today = getUserTodayTotals(user.id);
+    const remainingMoney = Math.min(policy.globalBudgetToman - totals.globalSpentToman, maxCostForRetailBudget(userBudget - totals.userSpentToman));
+    const inputCost = calculateCost(tariff, inputLimit, 0);
+    const affordableOutput = Math.floor(Math.max(0, remainingMoney - inputCost) * 1e6 / tariff.outputTomanPerMillion);
+    const outputLimit = Math.min(tariff.maxOutputTokens, affordableOutput, limits.tokenLimit - today.todayTokens - inputLimit);
+    if (outputLimit < 1) {
+      res.status(429).json({ error: "\u0628\u0648\u062F\u062C\u0647 \u0645\u0627\u0644\u06CC \u06CC\u0627 \u0633\u0647\u0645\u06CC\u0647 \u0631\u0648\u0632\u0627\u0646\u0647 \u0628\u0631\u0627\u06CC \u0648\u0631\u0648\u062F\u06CC \u0648 \u067E\u0627\u0633\u062E \u0627\u06CC\u0646 \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u06A9\u0627\u0641\u06CC \u0646\u06CC\u0633\u062A." });
+      return null;
+    }
+    costReservation = costLedger.reserve({
+      userId: user.id,
+      model: options.model,
+      tariff,
+      inputLimit,
+      outputLimit,
+      globalBudgetToman: policy.globalBudgetToman,
+      userBudgetToman: userBudget
+    });
+    const quotaMultiplier = getEffectiveModelMultiplier(options.displayModelId, getModelConfig(options.displayModelId).quotaMultiplier);
+    const retailReserved = retailPrice(costReservation.reservedToman);
+    const usage = reserveUsage({
+      customerCostToman: retailReserved.totalToman,
+      customerTaxToman: retailReserved.taxToman,
+      userId: user.id,
+      chatId: options.chatId,
+      chatTitle: options.chatTitle,
+      modelId: options.displayModelId,
+      estimatedInputTokens: inputLimit,
+      reservedOutputTokens: outputLimit,
+      quotaMultiplier
+    });
+    if (!usage.ok) {
+      costLedger.cancelUnsent(costReservation.id);
+      res.status(429).json({ error: usage.error });
+      return null;
+    }
+    const costId = costReservation.id;
+    let settled = false;
+    return {
+      outputLimit,
+      settle(status, reported) {
+        if (settled) return;
+        const cost = costLedger.settle(costId, reported);
+        settled = true;
+        const inputTokens = cost.usage?.inputTokens ?? inputLimit;
+        const outputTokens = cost.usage?.outputTokens ?? outputLimit;
+        const retail = retailPrice(cost.chargedToman);
+        const accounting = cost.state === "reported" ? "reported" : "unreported";
+        finalizeUsage(usage.recordId, inputTokens, outputTokens, quotaMultiplier, status, { customerCostToman: retail.totalToman, customerTaxToman: retail.taxToman, accounting });
+        return { inputTokens, outputTokens, accounting, chargedToman: retail.totalToman, taxToman: retail.taxToman };
+      }
+    };
+  } catch (err) {
+    if (costReservation) {
+      try {
+        costLedger.cancelUnsent(costReservation.id);
+      } catch {
+      }
+    }
+    console.error("AI cost preflight failed:", err instanceof Error ? err.message : "Unknown error");
+    res.status(503).json({ error: "\u0645\u062F\u0644 \u0628\u0647\u200C\u062F\u0644\u06CC\u0644 \u0646\u0628\u0648\u062F \u062A\u0639\u0631\u0641\u0647 \u06CC\u0627 \u0646\u0631\u062E \u062A\u062A\u0631 \u0645\u0639\u062A\u0628\u0631\u060C \u0645\u062D\u062F\u0648\u062F\u06CC\u062A \u0648\u0631\u0648\u062F\u06CC \u06CC\u0627 \u062E\u0637\u0627\u06CC \u062F\u0641\u062A\u0631 \u0647\u0632\u06CC\u0646\u0647 \u0645\u0648\u0642\u062A\u0627\u064B \u0642\u0627\u0628\u0644 \u0627\u0633\u062A\u0641\u0627\u062F\u0647 \u0646\u06CC\u0633\u062A." });
+    return null;
+  }
+}
 app.post("/api/article/assist", requireAuth, async (req, res) => {
   const adminCfg = readAdminConfig();
   if (adminCfg.platform.maintenanceMode && req.authUser?.role !== "admin") {
@@ -3891,8 +4223,11 @@ app.post("/api/article/assist", requireAuth, async (req, res) => {
     res.status(400).json({ error: "\u0645\u062A\u0646\u06CC \u0628\u0631\u0627\u06CC \u067E\u0631\u062F\u0627\u0632\u0634 \u0627\u0631\u0633\u0627\u0644 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
     return;
   }
-  const modelId = DEFAULT_MODEL_ID;
-  if (isModelDisabledByAdmin(modelId)) {
+  const userSummary = req.authUser?.subscriptionSummary ?? (req.authUser ? resolveUserSubscriptionSummary(req.authUser) : void 0);
+  const maxRank = req.authUser?.role === "admin" ? 5 : userSummary?.allowedPowerRank ?? 1;
+  const preferredModelId = mode === "peer_review" ? "gpt-6-1-terra" : "claude-haiku-5-5";
+  const modelId = [preferredModelId, ...AI_MODELS.filter((m) => m.powerRank <= maxRank).sort((a, b) => b.powerRank - a.powerRank).map((m) => m.id)].find((id) => getModelPowerRankServer(id) <= maxRank && !isModelDisabledByAdmin(id));
+  if (!modelId || isModelDisabledByAdmin(modelId)) {
     res.status(403).json({ error: "\u0645\u062F\u0644 \u062F\u0633\u062A\u06CC\u0627\u0631 \u0645\u0642\u0627\u0644\u0647 \u062A\u0648\u0633\u0637 \u0645\u062F\u06CC\u0631 \u0633\u06CC\u0633\u062A\u0645 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u0634\u062F\u0647 \u0627\u0633\u062A." });
     return;
   }
@@ -3923,35 +4258,53 @@ ${text}`;
 
 ${text}`;
   }
-  const userId = req.authUser?.id || "";
-  const estimatedInputTokens = approxTokens(systemInstruction + prompt);
-  const quotaMultiplier = getEffectiveModelMultiplier(modelId, 1.5);
-  const reservation = reserveUsage({
-    userId,
-    chatId: `assist-${mode}`,
-    chatTitle: mode === "peer_review" ? "\u06AF\u0632\u0627\u0631\u0634 \u062F\u0627\u0648\u0631\u06CC AI" : mode === "format_citations" ? `\u0642\u0627\u0644\u0628\u200C\u0628\u0646\u062F\u06CC ${style}` : "\u0627\u0635\u0644\u0627\u062D \u0647\u0648\u0634\u0645\u0646\u062F \u0645\u062A\u0646",
-    modelId,
-    estimatedInputTokens,
-    quotaMultiplier
-  });
-  if (!reservation.ok) {
-    res.status(429).json({ error: reservation.error });
+  const model = GAPGPT_CHAT_MODELS.get(modelId);
+  if (!model) {
+    res.status(400).json({ error: "\u0645\u062F\u0644 \u062F\u0633\u062A\u06CC\u0627\u0631 \u0645\u0642\u0627\u0644\u0647 \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0645\u062F\u0644\u200C\u0647\u0627\u06CC \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A." });
     return;
   }
+  const input = [{ type: "user_input", content: [{ type: "text", text: prompt }] }];
+  const guard = await reserveModelCall(req, res, {
+    displayModelId: modelId,
+    model,
+    systemInstruction,
+    inputSteps: input,
+    chatId: `assist-${mode}`,
+    chatTitle: mode === "peer_review" ? "\u06AF\u0632\u0627\u0631\u0634 \u062F\u0627\u0648\u0631\u06CC AI" : "\u062F\u0633\u062A\u06CC\u0627\u0631 \u0645\u0642\u0627\u0644\u0647"
+  });
+  if (!guard) return;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12e4);
+  let reported;
+  res.on("close", () => {
+    if (!res.writableEnded) controller.abort();
+  });
   try {
-    const model = GAPGPT_CHAT_MODELS.get(modelId);
-    if (!model) throw new Error("\u0645\u062F\u0644 \u062F\u0633\u062A\u06CC\u0627\u0631 \u0645\u0642\u0627\u0644\u0647 \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0645\u062F\u0644\u200C\u0647\u0627\u06CC \u0641\u0639\u0627\u0644 \u062F\u0627\u0646\u0648\u0631\u0627 \u0646\u06CC\u0633\u062A.");
-    const input = [{ type: "user_input", content: [{ type: "text", text: prompt }] }];
     let output = "";
-    for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, input)) {
+    for await (const delta of streamGapGptChat(
+      gapGptApiKey,
+      model,
+      systemInstruction,
+      input,
+      guard.outputLimit,
+      (usage2) => {
+        reported = usage2;
+      },
+      controller.signal
+    )) {
       output += delta;
     }
-    finalizeUsage(reservation.recordId, estimatedInputTokens, approxTokens(output), quotaMultiplier, "completed");
-    res.json({ result: output.trim() });
-  } catch (err) {
-    finalizeUsage(reservation.recordId, estimatedInputTokens, 0, quotaMultiplier, "error");
-    const rawMsg = err instanceof Error ? err.message : "\u062E\u0637\u0627 \u062F\u0631 \u0627\u062C\u0631\u0627\u06CC \u062F\u0633\u062A\u06CC\u0627\u0631 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC.";
-    res.status(500).json({ error: rawMsg });
+    const usage = guard.settle("completed", reported);
+    if (!res.destroyed) res.json({ result: output.trim(), usage });
+  } catch {
+    try {
+      guard.settle(controller.signal.aborted ? "aborted" : "error", reported);
+    } catch (err) {
+      console.error("AI cost settlement failed", err);
+    }
+    if (!res.destroyed) res.status(502).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u0627\u062C\u0631\u0627\u06CC \u062F\u0633\u062A\u06CC\u0627\u0631 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC\u061B \u062A\u0644\u0627\u0634 \u0645\u062C\u062F\u062F \u062E\u0648\u062F\u06A9\u0627\u0631 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F." });
+  } finally {
+    clearTimeout(timer);
   }
 });
 app.post("/api/files/parse", requireAuth, async (req, res) => {
@@ -3968,7 +4321,7 @@ app.post("/api/files/parse", requireAuth, async (req, res) => {
       res.status(413).json({ error: "\u062D\u062C\u0645 \u0641\u0627\u06CC\u0644 \u0628\u06CC\u0634\u062A\u0631 \u0627\u0632 \u06F1\u06F5 \u0645\u06AF\u0627\u0628\u0627\u06CC\u062A \u0627\u0633\u062A." });
       return;
     }
-    const ext = path5.extname(rawName).toLowerCase();
+    const ext = path6.extname(rawName).toLowerCase();
     if (ext === ".docx" || mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
       const result = await mammoth.extractRawText({ buffer });
       const text = result.value.trim().slice(0, 12e4);
@@ -4098,7 +4451,7 @@ function requireGapGptKey(adminCfg, res) {
   }
   return gapGptApiKey;
 }
-async function* streamGapGptChat(apiKey, model, systemInstruction, inputSteps, signal) {
+async function* streamGapGptChat(apiKey, model, systemInstruction, inputSteps, maxOutputTokens, onUsage, signal) {
   const messages = inputSteps.map((step) => {
     const blocks = step.content;
     return {
@@ -4118,7 +4471,9 @@ async function* streamGapGptChat(apiKey, model, systemInstruction, inputSteps, s
     body: JSON.stringify({
       model,
       messages: systemInstruction ? [{ role: "system", content: systemInstruction }, ...messages] : messages,
-      stream: true
+      stream: true,
+      max_tokens: maxOutputTokens,
+      stream_options: { include_usage: true }
     }),
     signal
   });
@@ -4130,6 +4485,7 @@ async function* streamGapGptChat(apiKey, model, systemInstruction, inputSteps, s
   const lines = createInterface({ input: body, crlfDelay: Infinity });
   try {
     let completed = false;
+    let outputBytes = 0;
     for await (const line of lines) {
       if (!line.startsWith("data:")) continue;
       const data = line.slice(5).trim();
@@ -4138,7 +4494,13 @@ async function* streamGapGptChat(apiKey, model, systemInstruction, inputSteps, s
       const event = JSON.parse(data);
       if (event.error) throw new Error("GapGPT \u0647\u0646\u06AF\u0627\u0645 \u062A\u0648\u0644\u06CC\u062F \u067E\u0627\u0633\u062E \u062E\u0637\u0627 \u062F\u0627\u062F.");
       const choice = event.choices?.[0];
-      if (choice?.delta?.content) yield choice.delta.content;
+      const usage = parseProviderUsage(event.usage);
+      if (usage && (!event.choices?.length || choice?.finish_reason || completed)) onUsage(usage);
+      if (choice?.delta?.content) {
+        outputBytes += Buffer.byteLength(choice.delta.content, "utf8");
+        if (outputBytes > maxOutputTokens * 64) throw new Error("\u067E\u0627\u0633\u062E \u0645\u062F\u0644 \u0627\u0632 \u0633\u0642\u0641 \u0627\u06CC\u0645\u0646 \u062F\u0627\u062F\u0647 \u0639\u0628\u0648\u0631 \u06A9\u0631\u062F.");
+        yield choice.delta.content;
+      }
       if (choice?.finish_reason) completed = true;
     }
     if (!completed) throw new Error("\u067E\u0627\u0633\u062E \u062C\u0631\u06CC\u0627\u0646\u06CC GapGPT \u067E\u06CC\u0634 \u0627\u0632 \u062A\u06A9\u0645\u06CC\u0644 \u0642\u0637\u0639 \u0634\u062F.");
@@ -4182,7 +4544,6 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
   const gapGptApiKey = requireGapGptKey(adminCfg, res);
   if (!gapGptApiKey) return;
   const inputSteps = [];
-  let inputCharCount = systemInstruction.length;
   for (const msg of messages) {
     if (msg.role === "user") {
       if (GAPGPT_TEXT_ONLY_MODELS.has(model) && Array.isArray(msg.attachments) && msg.attachments.some((attachment) => attachment.data && (attachment.kind === "image" || attachment.kind === "pdf"))) {
@@ -4196,44 +4557,27 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
       }
       if (content.length > 0) {
         inputSteps.push({ type: "user_input", content });
-        for (const blk of content) {
-          if (blk.type === "text" && typeof blk.text === "string") {
-            inputCharCount += blk.text.length;
-          } else if (blk.type === "image") {
-            inputCharCount += 1200;
-          } else if (blk.type === "document") {
-            inputCharCount += 4500;
-          }
-        }
       }
-    } else if (msg.role === "assistant" && msg.content.trim()) {
+    } else if (msg.role === "assistant" && typeof msg.content === "string" && msg.content.trim()) {
       inputSteps.push({
         type: "model_output",
         content: [{ type: "text", text: msg.content }]
       });
-      inputCharCount += msg.content.length;
     }
   }
   if (inputSteps.length === 0) {
     res.status(400).json({ error: "\u0645\u062D\u062A\u0648\u0627\u06CC \u0645\u0639\u062A\u0628\u0631\u06CC \u0628\u0631\u0627\u06CC \u067E\u0631\u062F\u0627\u0632\u0634 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
     return;
   }
-  const userId = req.authUser?.id || "";
-  const rawMultiplier = Number(req.body?.quotaMultiplier);
-  const quotaMultiplier = getEffectiveModelMultiplier(displayModelId, rawMultiplier);
-  const estimatedInputTokens = approxTokens("x".repeat(inputCharCount));
-  const reservation = reserveUsage({
-    userId,
+  const guard = await reserveModelCall(req, res, {
+    displayModelId,
+    model,
+    systemInstruction,
+    inputSteps,
     chatId: String(req.body?.chatId || "chat"),
-    chatTitle: String(req.body?.chatTitle || "\u06AF\u0641\u062A\u200C\u0648\u06AF\u0648\u06CC \u0645\u0642\u0627\u0644\u0647"),
-    modelId: displayModelId,
-    estimatedInputTokens,
-    quotaMultiplier
+    chatTitle: String(req.body?.chatTitle || "\u06AF\u0641\u062A\u200C\u0648\u06AF\u0648\u06CC \u0645\u0642\u0627\u0644\u0647")
   });
-  if (!reservation.ok) {
-    res.status(429).json({ error: reservation.error });
-    return;
-  }
+  if (!guard) return;
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
   res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
@@ -4244,46 +4588,28 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
 
 `);
   };
-  let outputText = "";
   let closed = false;
-  let finalized = false;
-  const finishUsage = (status) => {
-    if (finalized) return;
-    finalized = true;
-    finalizeUsage(
-      reservation.recordId,
-      estimatedInputTokens,
-      outputText ? approxTokens(outputText) : 0,
-      quotaMultiplier,
-      status
-    );
-  };
+  let providerUsage;
   const upstreamAbort = new AbortController();
+  const timer = setTimeout(() => upstreamAbort.abort(), 12e4);
   res.on("close", () => {
     if (res.writableEnded) return;
     closed = true;
     upstreamAbort.abort();
-    finishUsage("aborted");
   });
   const emitDelta = (delta) => {
-    outputText += delta;
     sendEvent({ type: "delta", text: delta });
   };
   try {
-    for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, inputSteps, upstreamAbort.signal)) {
+    for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, inputSteps, guard.outputLimit, (usage2) => {
+      providerUsage = usage2;
+    }, upstreamAbort.signal)) {
       if (closed) break;
       emitDelta(delta);
     }
+    const usage = guard.settle(closed ? "aborted" : "completed", providerUsage);
     if (!closed) {
-      const outputTokens = approxTokens(outputText);
-      finishUsage("completed");
-      sendEvent({
-        type: "done",
-        usage: {
-          inputTokens: estimatedInputTokens,
-          outputTokens
-        }
-      });
+      sendEvent({ type: "done", usage });
       res.end();
     }
   } catch (err) {
@@ -4296,11 +4622,17 @@ app.post("/api/article/chat", requireAuth, async (req, res) => {
     } else if (/404|NOT_FOUND/i.test(rawMsg)) {
       userMsg = `\u0645\u062F\u0644 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 (${model}) \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A. \u0644\u0637\u0641\u0627\u064B \u0645\u062F\u0644 \u062F\u06CC\u06AF\u0631\u06CC \u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F.`;
     }
-    finishUsage("error");
+    try {
+      guard.settle(upstreamAbort.signal.aborted ? "aborted" : "error", providerUsage);
+    } catch (settlementError) {
+      console.error("AI cost settlement failed", settlementError);
+    }
     if (!closed) {
       sendEvent({ type: "error", error: userMsg });
       res.end();
     }
+  } finally {
+    clearTimeout(timer);
   }
 });
 async function startServer() {
@@ -4312,18 +4644,18 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path5.resolve(process.cwd(), "dist");
+    const distPath = path6.resolve(process.cwd(), "dist");
     app.use(express.static(distPath));
     app.get("*", (_req, res) => {
-      const indexHtml = path5.join(distPath, "index.html");
-      if (fs5.existsSync(indexHtml)) {
+      const indexHtml = path6.join(distPath, "index.html");
+      if (fs6.existsSync(indexHtml)) {
         res.sendFile(indexHtml);
       } else {
         res.status(404).send("Build output not found.");
       }
     });
   }
-  app.listen(PORT, "0.0.0.0", () => {
+  app.listen(PORT, process.env.HOST || "0.0.0.0", () => {
     console.log(`DANORA Research Studio server running on http://localhost:${PORT}`);
   });
 }

@@ -276,6 +276,16 @@ export function UsageView({
 
   return (
     <div className="mx-auto max-w-[1160px] px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mb-4 rounded-2xl border border-[#E5E0F0] bg-white p-4 text-sm dark:bg-[#171422]">
+        <b>بودجه پردازش هوش مصنوعی (۳۰ روز اخیر)</b>
+        {serverUsage?.aiBudget?.configured ? <div className="mt-2 flex flex-wrap gap-4">
+          <span>سقف: {formatPersianNumber(serverUsage.aiBudget.budgetToman ?? 0)} تومان</span>
+          <span>مصرف یا رزرو: {formatPersianNumber(serverUsage.aiBudget.spentOrReservedToman ?? 0)} تومان</span>
+          <span>باقی‌مانده: {formatPersianNumber(serverUsage.aiBudget.remainingToman ?? 0)} تومان</span>
+          <span className="text-xs text-[#736B88]">درخواست‌های بدون گزارش معتبر: {formatPersianNumber(serverUsage.aiBudget.unreportedCount ?? 0)}</span>
+        </div> : <p className="mt-2 text-amber-700">بودجه هوش مصنوعی تنظیم نشده است یا دفتر مصرف در دسترس نیست.</p>}
+        <p className="mt-2 text-xs text-[#736B88]">سقف مالی علاوه بر سهمیه توکن اعمال می‌شود. مبالغ شامل ۱۰٪ مالیات‌اند. مبلغ رزرو شده در صورت دریافت گزارش مصرف تسویه می‌شود؛ این رقم موجودی نقدی کاربر نیست.</p>
+      </div>
       {/* Editorial Violet Hero Header */}
       <section className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#1C0F3B] via-[#150A2F] to-[#0B051A] p-6 text-white shadow-xl sm:p-8">
         <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl" />
@@ -854,6 +864,7 @@ export function UsageView({
                       <th className="px-4 py-3 font-semibold">ورودی / خروجی</th>
                       <th className="px-4 py-3 font-semibold">جمع توکن</th>
                       <th className="px-4 py-3 font-semibold">واحد سهمیه</th>
+                      <th className="px-4 py-3 font-semibold">مصرف تومانی (با مالیات)</th>
                       <th className="px-4 py-3 font-semibold">وضعیت</th>
                       <th className="px-5 py-3 font-semibold">زمان</th>
                     </tr>
@@ -914,6 +925,9 @@ export function UsageView({
                           </td>
                           <td className="px-4 py-3 text-[#554E6A] dark:text-[#C2BBD6]">
                             {formatPersianNumber(log.quotaUnits || 0)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3">
+                            {log.customerCostToman != null ? <><b>{formatPersianNumber(log.customerCostToman)} تومان</b><small className="block">مالیات: {formatPersianNumber(log.customerTaxToman ?? 0)} تومان</small><small className="block">{log.accounting === 'reported' ? 'مصرف گزارش‌شده' : 'رزرو / بدون گزارش قطعی'}</small></> : '—'}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3">
                             <span

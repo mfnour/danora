@@ -1,3 +1,4 @@
+import { AdminAiCostPanel } from './admin/AdminAiCostPanel';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   Activity,
@@ -573,6 +574,7 @@ export function AdminPortal({
               <>
                 {section === 'overview' && (
                   <div className="space-y-5">
+                    <AdminAiCostPanel />
                     {/* Top KPI Strip: Global Financial, Consumption, Subscription & Platform Health */}
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
                       <div className="rounded-2xl border border-[#E5E0F0] bg-white p-4 dark:border-[#2C273F] dark:bg-[#171422]">

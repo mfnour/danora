@@ -32,6 +32,9 @@ export interface ServerUsageRecord {
   inputTokens: number;
   outputTokens: number;
   quotaUnits: number;
+  customerCostToman?: number;
+  customerTaxToman?: number;
+  accounting?: 'reported' | 'unreported' | 'reserved';
   status: 'reserved' | 'completed' | 'aborted' | 'error';
 }
 
@@ -212,20 +215,20 @@ export function updateUserQuotaOverride(
   writeAtomic(QUOTAS_FILE, { ...cfg, overrides: nextOverrides });
 }
 
-function readUsageStore(): UsageStore {
+function readUsageStore(strict = false): UsageStore {
   try {
     if (!fs.existsSync(USAGE_FILE)) return { entries: [] };
     const parsed = JSON.parse(fs.readFileSync(USAGE_FILE, 'utf8')) as Partial<UsageStore>;
-    return {
-      entries: Array.isArray(parsed.entries) ? parsed.entries : [],
-    };
+    if (strict && !Array.isArray(parsed.entries)) throw new Error('ساختار دفتر مصرف نامعتبر است.');
+    return { entries: Array.isArray(parsed.entries) ? parsed.entries : [] };
   } catch {
+    if (strict) throw new Error('خطا در خواندن دفتر مصرف.');
     return { entries: [] };
   }
 }
 
 function writeUsageStore(store: UsageStore): void {
-  writeAtomic(USAGE_FILE, { entries: store.entries.slice(-5000) });
+  writeAtomic(USAGE_FILE, { entries: store.entries });
 }
 
 function toUtcDateKey(isoOrDate: string | Date): string {
@@ -517,6 +520,7 @@ export function buildAdminOverview(now: Date = new Date()) {
         inputTokens: entry.inputTokens,
         outputTokens: entry.outputTokens,
         quotaUnits: entry.quotaUnits,
+        customerCostToman: entry.customerCostToman, customerTaxToman: entry.customerTaxToman, accounting: entry.accounting,
         status: entry.status,
         userId: entry.userId,
         userName: owner?.name || 'کاربر حذف‌شده',
@@ -839,9 +843,12 @@ export function reserveUsage(params: {
   chatTitle: string;
   modelId: string;
   estimatedInputTokens: number;
+  reservedOutputTokens: number;
+  customerCostToman?: number;
+  customerTaxToman?: number;
   quotaMultiplier: number;
 }): { ok: true; recordId: string } | { ok: false; error: string } {
-  const store = readUsageStore();
+  const store = readUsageStore(true);
   const todayKey = toUtcDateKey(new Date());
   const limits = getEffectiveLimitsForUser(params.userId);
 
@@ -860,7 +867,7 @@ export function reserveUsage(params: {
       error: `سقف روزانه درخواست‌ها (${limits.requestLimit}) تکمیل شده است. بازنشانی ساعت ۰۰:۰۰ UTC انجام می‌شود.`,
     };
   }
-  if (todayTokens + params.estimatedInputTokens > limits.tokenLimit) {
+  if (todayTokens + params.estimatedInputTokens + params.reservedOutputTokens > limits.tokenLimit) {
     return {
       ok: false,
       error: `سقف روزانه توکن‌ها (${limits.tokenLimit.toLocaleString('fa-IR')}) برای اجرای این درخواست کافی نیست.`,
@@ -868,9 +875,7 @@ export function reserveUsage(params: {
   }
 
   const recordId = `srv-${crypto.randomBytes(6).toString('hex')}`;
-  const safeModelId = KNOWN_MODEL_IDS.includes(params.modelId)
-    ? params.modelId
-    : 'claude-sonnet-5-5';
+  const safeModelId = params.modelId;
   const inputTokens = Math.max(0, Math.floor(params.estimatedInputTokens));
   store.entries.push({
     id: recordId,
@@ -880,9 +885,10 @@ export function reserveUsage(params: {
     chatTitle: String(params.chatTitle || 'گفت‌وگوی مقاله').slice(0, 120),
     modelId: safeModelId,
     inputTokens,
-    outputTokens: 0,
+    outputTokens: params.reservedOutputTokens,
+    customerCostToman: params.customerCostToman, customerTaxToman: params.customerTaxToman, accounting: 'reserved',
     quotaUnits:
-      inputTokens * (Number.isFinite(params.quotaMultiplier) ? params.quotaMultiplier : 1),
+      (inputTokens + params.reservedOutputTokens) * (Number.isFinite(params.quotaMultiplier) ? params.quotaMultiplier : 1),
     status: 'reserved',
   });
   writeUsageStore(store);
@@ -895,6 +901,7 @@ export function finalizeUsage(
   outputTokens: number,
   quotaMultiplier: number,
   status: 'completed' | 'aborted' | 'error',
+  financial?: { customerCostToman: number; customerTaxToman: number; accounting: 'reported' | 'unreported' },
 ): void {
   const store = readUsageStore();
   const idx = store.entries.findIndex((e) => e.id === recordId);
@@ -907,6 +914,7 @@ export function finalizeUsage(
     inputTokens: safeIn,
     outputTokens: safeOut,
     quotaUnits: (safeIn + safeOut) * mult,
+    ...financial,
     status,
   };
   writeUsageStore(store);

@@ -32,7 +32,7 @@ import {
   finalizeUsage,
   getEffectiveLimitsForUser,
   getUserTodayTotals,
-  handleGetUsage,
+  buildUserUsageSummary,
   reserveUsage,
   resetUserTodayUsage,
   updateGlobalQuotas,
@@ -53,6 +53,7 @@ import {
   readAdminConfig,
   recordPurchase,
   resolveUserSubscriptionSummary,
+  resolveActiveSubscriptionForUser,
   updateChatApiProvider,
   updatePaymentGateway,
   updatePlatformControlSettings,
@@ -63,7 +64,12 @@ import {
 } from './serverAdminStore.ts';
 import { handleGetWorkspace, handlePutWorkspace } from './serverWorkspace.ts';
 
-import { AI_MODELS, DEFAULT_MODEL_ID } from './src/data/defaults.ts';
+import { AI_MODELS, DEFAULT_MODEL_ID, getModelConfig } from './src/data/defaults.ts';
+
+import { costLedger, readCostPolicy, saveCostPolicy, resolveModelTariff, estimateInputLimit, monthlyUserBudget, calculateCost, parseProviderUsage, retailPrice, maxCostForRetailBudget, TAX_PERCENT, SERVICE_FEE_PERCENT, type ProviderUsage } from './serverCostGuard.ts';
+
+import { getGapPricing, tokenPriceFor } from './serverGapPricing.ts';
+import { getExchangeQuote, effectiveTomanPerUsd } from './serverExchangeRate.ts';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -80,12 +86,6 @@ const ALLOWED_IMAGE_MIMES = new Set([
 ]);
 
 const ALLOWED_DOC_MIMES = new Set(['application/pdf']);
-
-function approxTokens(text: string): number {
-  if (!text) return 0;
-  // Reasonable cross-script heuristic (Persian + English tokens)
-  return Math.max(1, Math.ceil(text.length / 3.2));
-}
 
 function buildMarkdownTable(rows: unknown[][]): string {
   const cleaned = rows
@@ -125,238 +125,57 @@ app.get('/api/platform/config', (_req: Request, res: Response) => {
 });
 
 // Proxy endpoint for GapGPT pricing API with daily in-memory cache and robust fallback
-let cachedPricingData: { data: unknown[]; timestamp: number } | null = null;
-const PRICING_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
-
+// Prices are live USD/1M token rates from the same official source used for billing.
 app.get('/api/models/pricing', async (_req: Request, res: Response) => {
-  const fallbackData = [
-    {
-      model_name: 'glm-5.4',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 1.40,
-      output_token_price: 4.40,
-      provider: 'Z.ai',
-    },
-    {
-      model_name: 'kimi-3',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 3.0,
-      output_token_price: 15.0,
-      provider: 'Moonshot AI',
-    },
-    {
-      model_name: 'qwen3.8-flash',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 0.15,
-      output_token_price: 0.47,
-      provider: 'Alibaba',
-    },
-    {
-      model_name: 'deepseek-v4-pro',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 1.74,
-      output_token_price: 3.48,
-      provider: 'DeepSeek',
-    },
-    {
-      model_name: 'deepseek-v4.1-flash',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 0.15,
-      output_token_price: 0.60,
-      provider: 'DeepSeek',
-    },
-    {
-      model_name: 'grok-4.7',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 2.0,
-      output_token_price: 6.0,
-      provider: 'xAI',
-    },
-    {
-      model_name: 'gemini-4-carbon',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 4.0,
-      output_token_price: 20.0,
-      provider: 'Google',
-    },
-    {
-      model_name: 'gemini-4-argon',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 4.0,
-      output_token_price: 20.0,
-      provider: 'Google',
-    },
-    {
-      model_name: 'gemini-3.1-pro-preview',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 2.0,
-      output_token_price: 12.0,
-      provider: 'Google',
-    },
-    {
-      model_name: 'gemini-helium',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 1.50,
-      output_token_price: 7.50,
-      provider: 'Google',
-    },
-    {
-      model_name: 'gemini-3.8-flash',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 0.75,
-      output_token_price: 3.75,
-      provider: 'Google',
-    },
-    {
-      model_name: 'gemini-3.5-flash-lite',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 0.30,
-      output_token_price: 2.50,
-      provider: 'Google',
-    },
-    {
-      model_name: 'claude-fable-5-2',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 8.0,
-      output_token_price: 40.0,
-      provider: 'Anthropic',
-    },
-    {
-      model_name: 'claude-opus-5-6',
-      model_type: 'multimodal',
-      pricing_type: 'standard',
-      input_token_price: 4.0,
-      output_token_price: 20.0,
-      provider: 'Anthropic',
-    },
-    {
-      model_name: 'claude-sonnet-5-6',
-      model_type: 'multimodal',
-      pricing_type: 'standard',
-      input_token_price: 2.0,
-      output_token_price: 10.0,
-      provider: 'Anthropic',
-    },
-    {
-      model_name: 'claude-haiku-5-5',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 0.1,
-      output_token_price: 0.5,
-      provider: 'Anthropic',
-    },
-    {
-      model_name: 'gpt-6.3-astra',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 8.0,
-      output_token_price: 40.0,
-      provider: 'OpenAI',
-    },
-    {
-      model_name: 'gpt-6.2-sol',
-      model_type: 'multimodal',
-      pricing_type: 'standard',
-      input_token_price: 2.0,
-      output_token_price: 10.0,
-      provider: 'OpenAI',
-    },
-    {
-      model_name: 'gpt-6.1-terra',
-      model_type: 'multimodal',
-      pricing_type: 'standard',
-      input_token_price: 1.0,
-      output_token_price: 5.0,
-      provider: 'OpenAI',
-    },
-    {
-      model_name: 'gapgpt/deepseek-v4.1-flash',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 0.14,
-      output_token_price: 0.55,
-      provider: 'GapGPT',
-    },
-    {
-      model_name: 'gapgpt-gemma-26b-a4b',
-      model_type: 'text',
-      pricing_type: 'standard',
-      input_token_price: 0.08,
-      output_token_price: 0.32,
-      provider: 'GapGPT',
-    },
-    {
-      model_name: 'gpt-6-luna',
-      model_type: 'multimodal',
-      pricing_type: 'standard',
-      input_token_price: 0.1,
-      output_token_price: 0.5,
-      provider: 'OpenAI',
-    },
-  ];
-
-  const now = Date.now();
-  if (cachedPricingData && now - cachedPricingData.timestamp < PRICING_CACHE_TTL) {
-    res.json({ data: cachedPricingData.data, cached: true });
-    return;
-  }
-
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
-    const apiRes = await fetch('https://gapgpt.ir/api/v1/pricing', {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        'Accept': 'application/json',
-      },
-      signal: controller.signal,
+    const [snapshot, exchange] = await Promise.all([getGapPricing(), getExchangeQuote()]);
+    let policy: ReturnType<typeof readCostPolicy> | undefined;
+    try { policy = readCostPolicy(); } catch { /* Quotes are viewable before AI is enabled. */ }
+    const fxToman = effectiveTomanPerUsd(exchange, policy?.fxSafetyMarginPct ?? 10, policy?.tomanPerUsd);
+    const data = snapshot.data.map(row => {
+      let inputTomanPerMillion: number | null = null, outputTomanPerMillion: number | null = null;
+      try {
+        const rate = tokenPriceFor(snapshot.data, row.model_name);
+        if (policy) {
+          const tariff = policy.models[row.model_name];
+          if (tariff && Date.parse(tariff.validUntil) <= Date.now()) throw new Error('expired policy');
+          inputTomanPerMillion = Math.max(Math.ceil(rate.inputUsd * fxToman), tariff?.inputTomanPerMillion ?? 0);
+          outputTomanPerMillion = Math.max(Math.ceil(rate.outputUsd * fxToman), tariff?.outputTomanPerMillion ?? 0);
+        } else {
+          inputTomanPerMillion = Math.ceil(rate.inputUsd * fxToman);
+          outputTomanPerMillion = Math.ceil(rate.outputUsd * fxToman);
+        }
+      } catch { /* Only valid token rates receive a toman quote. */ }
+      const input = inputTomanPerMillion === null ? null : retailPrice(inputTomanPerMillion);
+      const output = outputTomanPerMillion === null ? null : retailPrice(outputTomanPerMillion);
+      const { input_token_price: _inputUsd, output_token_price: _outputUsd, cached_input_price: _cachedUsd, ...publicRow } = row;
+      return { ...publicRow, inputTomanPerMillion: input?.totalToman ?? null, outputTomanPerMillion: output?.totalToman ?? null,
+        inputPreTaxToman: input?.preTaxToman ?? null, outputPreTaxToman: output?.preTaxToman ?? null,
+        inputTaxToman: input?.taxToman ?? null, outputTaxToman: output?.taxToman ?? null };
+
     });
-    clearTimeout(timer);
-
-    if (apiRes.ok) {
-      const json = (await apiRes.json()) as unknown;
-      const modelsList = Array.isArray(json)
-        ? json
-        : (json && typeof json === 'object' && 'data' in json && Array.isArray((json as { data: unknown[] }).data)
-            ? (json as { data: unknown[] }).data
-            : json && typeof json === 'object' && 'models' in json && Array.isArray((json as { models: unknown[] }).models)
-              ? (json as { models: unknown[] }).models
-              : []);
-      if (Array.isArray(modelsList) && modelsList.length > 0) {
-        const data = fallbackData.map((fallback) => {
-          const live = modelsList.find((entry) => entry?.model_name === fallback.model_name);
-          return live ? { ...fallback, ...live } : fallback;
-        });
-        cachedPricingData = { data, timestamp: now };
-        res.json({ data });
-        return;
-      }
-    }
-  } catch (err) {
-    console.error('Failed to fetch GapGPT pricing:', err);
+    res.json({ data, currency: 'USD', tokenUnit: 1000000, fetchedAt: new Date(snapshot.fetchedAt).toISOString(),
+      exchange: { buyToman: exchange.buyToman, lastToman: exchange.lastToman, fetchedAt: exchange.fetchedAt, source: exchange.source },
+      budgetConfigured: Boolean(policy), taxPct: TAX_PERCENT });
+  } catch {
+    res.status(503).json({ error: 'تعرفه رسمی GapGPT در دسترس نیست؛ قیمت جایگزین تخمینی نمایش داده نمی‌شود.' });
   }
-
-  if (cachedPricingData) {
-    res.json({ data: cachedPricingData.data, stale: true });
-    return;
-  }
-
-  res.json({ data: fallbackData, fallback: true });
 });
 
+app.get('/api/models/quote', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const id = String(req.query.modelId || '');
+    const model = AI_MODELS.find(m => m.id === id);
+    const user = req.authUser!;
+    const summary = user.subscriptionSummary ?? resolveUserSubscriptionSummary(user);
+    if (!model || isModelDisabledByAdmin(id) || (user.role !== 'admin' && model.powerRank > summary.allowedPowerRank)) {
+      res.status(403).json({ error: 'مدل در اشتراک فعلی فعال نیست.' }); return;
+    }
+    const tariff = await resolveModelTariff(readCostPolicy(), model.apiModel);
+    res.json({ modelId: id, input: retailPrice(tariff.inputTomanPerMillion), output: retailPrice(tariff.outputTomanPerMillion),
+      taxPct: TAX_PERCENT, validUntil: tariff.validUntil, tokenUnit: 1000000 });
+  } catch { res.status(503).json({ error: 'تعرفه معتبر این مدل در دسترس نیست.' }); }
+});
 
 app.get('/api/alerts/active', requireAuth, (req: AuthenticatedRequest, res: Response) => {
   const user = req.authUser;
@@ -397,7 +216,53 @@ app.put('/api/auth/profile', requireAuth, handleUpdateProfile);
 app.post('/api/auth/logout', requireAuth, handleLogout);
 
 // Server-side usage ledger & daily quota summary
-app.get('/api/usage', requireAuth, handleGetUsage);
+app.get('/api/usage', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+  const user = req.authUser!;
+  const usage = buildUserUsageSummary(user.id);
+  let aiBudget: Record<string, unknown> = { configured: false };
+  try {
+    const policy = readCostPolicy();
+    const { plan } = resolveActiveSubscriptionForUser(user.id);
+    const budgetToman = monthlyUserBudget(policy, { role: user.role, planPriceToman: plan?.priceToman, billingCycle: plan?.billingCycle });
+    const totals = costLedger.summary(user.id);
+    aiBudget = { configured: true, budgetToman, spentOrReservedToman: totals.userSpentToman,
+      remainingToman: Math.max(0, budgetToman - totals.userSpentToman), windowDays: 30, unreportedCount: totals.unreportedUserCount };
+  } catch { /* Other non-billable workspace features are still usable. */ }
+  res.json({ ...usage, aiBudget });
+});
+app.get('/api/usage/ai-budget', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const user = req.authUser!;
+    const policy = readCostPolicy();
+    const { plan } = resolveActiveSubscriptionForUser(user.id);
+    const budgetToman = monthlyUserBudget(policy, { role: user.role, planPriceToman: plan?.priceToman, billingCycle: plan?.billingCycle });
+    const totals = costLedger.summary(user.id);
+    res.json({ budgetToman, spentOrReservedToman: totals.userSpentToman, remainingToman: Math.max(0, budgetToman - totals.userSpentToman), windowDays: 30, unreportedCount: totals.unreportedUserCount });
+  } catch { res.status(503).json({ error: 'سیاست بودجه AI تنظیم نشده یا دفتر هزینه در دسترس نیست.' }); }
+});
+app.get('/api/admin/ai-costs', requireAuth, requireAdmin, async (_req: Request, res: Response) => {
+  let policy: ReturnType<typeof readCostPolicy> | null = null;
+  try { policy = readCostPolicy(); } catch { /* Show setup control. */ }
+  let exchange: Record<string, unknown> | null = null;
+  try {
+    const q = await getExchangeQuote();
+    exchange = { ...q, effectiveTomanPerUsd: effectiveTomanPerUsd(q, policy?.fxSafetyMarginPct ?? 10, policy?.tomanPerUsd) };
+  } catch { /* Unavailable quotes never authorize model calls. */ }
+  try {
+    const totals = costLedger.summary('');
+    res.json({ configured: Boolean(policy), policy, exchange, globalBudgetToman: policy?.globalBudgetToman ?? 0,
+      globalSpentOrReservedToman: totals.globalSpentToman, unreportedCount: totals.unreportedCount, windowDays: 30, customerTotalToman: totals.customerTotalToman, serviceFeePct: SERVICE_FEE_PERCENT, taxPct: TAX_PERCENT });
+  } catch { res.status(503).json({ error: 'دفتر هزینه در دسترس نیست؛ درخواست مدل متوقف است.' }); }
+});
+app.put('/api/admin/ai-cost-policy', requireAuth, requireAdmin, (req: Request, res: Response) => {
+  try {
+    const policy = saveCostPolicy(req.body);
+    res.json({ policy });
+  } catch {
+    res.status(400).json({ error: 'بودجه، ضریب درآمد، سقف توکن یا تعرفه اختصاصی نامعتبر است.' });
+  }
+});
+
 
 // User Service Desk (strictly scoped to authenticated user's own account)
 app.get('/api/account/service-desk', requireAuth, (req: AuthenticatedRequest, res: Response) => {
@@ -899,6 +764,77 @@ app.post('/api/citations/verify', requireAuth, async (req: Request, res: Respons
   res.json({ results });
 });
 
+// All billable model calls share the same server-owned budget and reservation policy.
+async function reserveModelCall(req: AuthenticatedRequest, res: Response, options: {
+  displayModelId: string; model: string; systemInstruction: string;
+  inputSteps: Array<Record<string, unknown>>; chatId: string; chatTitle: string;
+}) {
+  const user = req.authUser;
+  if (!user) { res.status(401).json({ error: 'ابتدا وارد شوید.' }); return null; }
+  const summary = user.subscriptionSummary ?? resolveUserSubscriptionSummary(user);
+  if (user.role !== 'admin' && getModelPowerRankServer(options.displayModelId) > summary.allowedPowerRank) {
+    res.status(403).json({ error: 'این مدل در اشتراک فعلی شما فعال نیست.' }); return null;
+  }
+  let costReservation: ReturnType<typeof costLedger.reserve> | undefined;
+  try {
+    const policy = readCostPolicy();
+    const tariff = await resolveModelTariff(policy, options.model);
+    if (res.destroyed || req.aborted) return null;
+    const inputLimit = estimateInputLimit(options.systemInstruction, options.inputSteps, tariff);
+    const { plan } = resolveActiveSubscriptionForUser(user.id);
+    const userBudget = monthlyUserBudget(policy, { role: user.role, planPriceToman: plan?.priceToman, billingCycle: plan?.billingCycle });
+    const totals = costLedger.summary(user.id);
+    const limits = getEffectiveLimitsForUser(user.id, user.accountType);
+    const today = getUserTodayTotals(user.id);
+    const remainingMoney = Math.min(policy.globalBudgetToman - totals.globalSpentToman, maxCostForRetailBudget(userBudget - totals.userSpentToman));
+    const inputCost = calculateCost(tariff, inputLimit, 0);
+    const affordableOutput = Math.floor(Math.max(0, remainingMoney - inputCost) * 1_000_000 / tariff.outputTomanPerMillion);
+    const outputLimit = Math.min(tariff.maxOutputTokens, affordableOutput, limits.tokenLimit - today.todayTokens - inputLimit);
+    if (outputLimit < 1) {
+      res.status(429).json({ error: 'بودجه مالی یا سهمیه روزانه برای ورودی و پاسخ این درخواست کافی نیست.' }); return null;
+    }
+    costReservation = costLedger.reserve({
+      userId: user.id, model: options.model, tariff, inputLimit, outputLimit,
+      globalBudgetToman: policy.globalBudgetToman, userBudgetToman: userBudget,
+    });
+    const quotaMultiplier = getEffectiveModelMultiplier(options.displayModelId, getModelConfig(options.displayModelId).quotaMultiplier);
+    const retailReserved = retailPrice(costReservation.reservedToman);
+    const usage = reserveUsage({
+      customerCostToman: retailReserved.totalToman, customerTaxToman: retailReserved.taxToman,
+      userId: user.id, chatId: options.chatId, chatTitle: options.chatTitle,
+      modelId: options.displayModelId, estimatedInputTokens: inputLimit, reservedOutputTokens: outputLimit, quotaMultiplier,
+    });
+    if (!usage.ok) {
+      costLedger.cancelUnsent(costReservation.id);
+      res.status(429).json({ error: usage.error }); return null;
+    }
+    const costId = costReservation.id;
+    let settled = false;
+    return {
+      outputLimit,
+      settle(status: 'completed' | 'aborted' | 'error', reported?: ProviderUsage) {
+        if (settled) return;
+        // Leave the budget held on an I/O failure. Never substitute zero for unknown provider usage.
+        const cost = costLedger.settle(costId, reported);
+        settled = true;
+        const inputTokens = cost.usage?.inputTokens ?? inputLimit;
+        const outputTokens = cost.usage?.outputTokens ?? outputLimit;
+        const retail = retailPrice(cost.chargedToman);
+        const accounting = cost.state === 'reported' ? 'reported' : 'unreported';
+        finalizeUsage(usage.recordId, inputTokens, outputTokens, quotaMultiplier, status, { customerCostToman: retail.totalToman, customerTaxToman: retail.taxToman, accounting });
+        return { inputTokens, outputTokens, accounting, chargedToman: retail.totalToman, taxToman: retail.taxToman };
+      }
+    };
+  } catch (err) {
+    if (costReservation) {
+      try { costLedger.cancelUnsent(costReservation.id); } catch { /* Fail closed, retaining the reservation. */ }
+    }
+    console.error('AI cost preflight failed:', err instanceof Error ? err.message : 'Unknown error');
+    res.status(503).json({ error: 'مدل به‌دلیل نبود تعرفه یا نرخ تتر معتبر، محدودیت ورودی یا خطای دفتر هزینه موقتاً قابل استفاده نیست.' });
+    return null;
+  }
+}
+
 // One-click AI assistant for Analysis Tools & Paper Builder
 app.post('/api/article/assist', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   const adminCfg = readAdminConfig();
@@ -919,8 +855,12 @@ app.post('/api/article/assist', requireAuth, async (req: AuthenticatedRequest, r
     return;
   }
 
-  const modelId = DEFAULT_MODEL_ID;
-  if (isModelDisabledByAdmin(modelId)) {
+  const userSummary = req.authUser?.subscriptionSummary ?? (req.authUser ? resolveUserSubscriptionSummary(req.authUser) : undefined);
+  const maxRank = req.authUser?.role === 'admin' ? 5 : userSummary?.allowedPowerRank ?? 1;
+  const preferredModelId = mode === 'peer_review' ? 'gpt-6-1-terra' : 'claude-haiku-5-5';
+  const modelId = [preferredModelId, ...AI_MODELS.filter(m => m.powerRank <= maxRank).sort((a,b) => b.powerRank - a.powerRank).map(m => m.id)]
+    .find(id => getModelPowerRankServer(id) <= maxRank && !isModelDisabledByAdmin(id));
+  if (!modelId || isModelDisabledByAdmin(modelId)) {
     res.status(403).json({ error: 'مدل دستیار مقاله توسط مدیر سیستم غیرفعال شده است.' });
     return;
   }
@@ -945,37 +885,31 @@ app.post('/api/article/assist', requireAuth, async (req: AuthenticatedRequest, r
     prompt = `متن زیر را از نظر لحن علمی، وضوح جملات، نیم‌فاصله و ویراستاری فارسی/انگلیسی مطابق تنظیمات ارزیابی زیر اصلاح کن.${contextBlock}ادعاها، اعداد و ارجاع‌ها را تغییر نده و فقط نسخه اصلاح‌شده کامل را برگردان:\n\n${text}`;
   }
 
-  const userId = req.authUser?.id || '';
-  const estimatedInputTokens = approxTokens(systemInstruction + prompt);
-  const quotaMultiplier = getEffectiveModelMultiplier(modelId, 1.5);
-  const reservation = reserveUsage({
-    userId,
-    chatId: `assist-${mode}`,
-    chatTitle: mode === 'peer_review' ? 'گزارش داوری AI' : mode === 'format_citations' ? `قالب‌بندی ${style}` : 'اصلاح هوشمند متن',
-    modelId,
-    estimatedInputTokens,
-    quotaMultiplier,
+  const model = GAPGPT_CHAT_MODELS.get(modelId);
+  if (!model) { res.status(400).json({ error: 'مدل دستیار مقاله در فهرست مدل‌های فعال نیست.' }); return; }
+  const input = [{ type: 'user_input', content: [{ type: 'text', text: prompt }] }];
+  const guard = await reserveModelCall(req, res, {
+    displayModelId: modelId, model, systemInstruction, inputSteps: input,
+    chatId: `assist-${mode}`, chatTitle: mode === 'peer_review' ? 'گزارش داوری AI' : 'دستیار مقاله',
   });
-
-  if (!reservation.ok) {
-    res.status(429).json({ error: reservation.error });
-    return;
-  }
-
+  if (!guard) return;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 120_000);
+  let reported: ProviderUsage | undefined;
+  res.on('close', () => { if (!res.writableEnded) controller.abort(); });
   try {
-    const model = GAPGPT_CHAT_MODELS.get(modelId);
-    if (!model) throw new Error('مدل دستیار مقاله در فهرست مدل‌های فعال دانورا نیست.');
-    const input = [{ type: 'user_input', content: [{ type: 'text', text: prompt }] }];
     let output = '';
-    for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, input)) {
+    for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, input, guard.outputLimit,
+      usage => { reported = usage; }, controller.signal)) {
       output += delta;
     }
-    finalizeUsage(reservation.recordId, estimatedInputTokens, approxTokens(output), quotaMultiplier, 'completed');
-    res.json({ result: output.trim() });
-  } catch (err) {
-    finalizeUsage(reservation.recordId, estimatedInputTokens, 0, quotaMultiplier, 'error');
-    const rawMsg = err instanceof Error ? err.message : 'خطا در اجرای دستیار هوش مصنوعی.';
-    res.status(500).json({ error: rawMsg });
+    const usage = guard.settle('completed', reported);
+    if (!res.destroyed) res.json({ result: output.trim(), usage });
+  } catch {
+    try { guard.settle(controller.signal.aborted ? 'aborted' : 'error', reported); } catch (err) { console.error('AI cost settlement failed', err); }
+    if (!res.destroyed) res.status(502).json({ error: 'خطا در اجرای دستیار هوش مصنوعی؛ تلاش مجدد خودکار انجام نشد.' });
+  } finally {
+    clearTimeout(timer);
   }
 });
 
@@ -1171,6 +1105,8 @@ async function* streamGapGptChat(
   model: string,
   systemInstruction: string,
   inputSteps: Array<Record<string, unknown>>,
+  maxOutputTokens: number,
+  onUsage: (usage: ProviderUsage) => void,
   signal?: AbortSignal,
 ): AsyncGenerator<string> {
   const messages = inputSteps.map((step) => {
@@ -1200,6 +1136,8 @@ async function* streamGapGptChat(
         ? [{ role: 'system', content: systemInstruction }, ...messages]
         : messages,
       stream: true,
+      max_tokens: maxOutputTokens,
+      stream_options: { include_usage: true },
     }),
     signal,
   });
@@ -1213,6 +1151,7 @@ async function* streamGapGptChat(
   const lines = createInterface({ input: body, crlfDelay: Infinity });
   try {
     let completed = false;
+    let outputBytes = 0;
     for await (const line of lines) {
       if (!line.startsWith('data:')) continue;
       const data = line.slice(5).trim();
@@ -1220,11 +1159,19 @@ async function* streamGapGptChat(
       if (!data) continue;
       const event = JSON.parse(data) as {
         error?: unknown;
+        usage?: unknown;
         choices?: Array<{ delta?: { content?: string }; finish_reason?: string | null }>;
       };
       if (event.error) throw new Error('GapGPT هنگام تولید پاسخ خطا داد.');
       const choice = event.choices?.[0];
-      if (choice?.delta?.content) yield choice.delta.content;
+      const usage = parseProviderUsage(event.usage);
+      if (usage && (!event.choices?.length || choice?.finish_reason || completed)) onUsage(usage);
+      if (choice?.delta?.content) {
+        outputBytes += Buffer.byteLength(choice.delta.content, 'utf8');
+        // Secondary memory guard; provider max_tokens is the primary generation bound.
+        if (outputBytes > maxOutputTokens * 64) throw new Error('پاسخ مدل از سقف ایمن داده عبور کرد.');
+        yield choice.delta.content;
+      }
       if (choice?.finish_reason) completed = true;
     }
     if (!completed) throw new Error('پاسخ جریانی GapGPT پیش از تکمیل قطع شد.');
@@ -1286,7 +1233,6 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
 
   // Convert conversation history to GapGPT message content.
   const inputSteps: Array<Record<string, unknown>> = [];
-  let inputCharCount = systemInstruction.length;
 
   for (const msg of messages) {
     if (msg.role === 'user') {
@@ -1307,22 +1253,13 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
       }
       if (content.length > 0) {
         inputSteps.push({ type: 'user_input', content });
-        for (const blk of content) {
-          if (blk.type === 'text' && typeof blk.text === 'string') {
-            inputCharCount += blk.text.length;
-          } else if (blk.type === 'image') {
-            inputCharCount += 1200;
-          } else if (blk.type === 'document') {
-            inputCharCount += 4500;
-          }
-        }
+
       }
-    } else if (msg.role === 'assistant' && msg.content.trim()) {
+    } else if (msg.role === 'assistant' && typeof msg.content === 'string' && msg.content.trim()) {
       inputSteps.push({
         type: 'model_output',
         content: [{ type: 'text', text: msg.content }],
       });
-      inputCharCount += msg.content.length;
     }
   }
 
@@ -1331,22 +1268,11 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
     return;
   }
 
-  const userId = req.authUser?.id || '';
-  const rawMultiplier = Number(req.body?.quotaMultiplier);
-  const quotaMultiplier = getEffectiveModelMultiplier(displayModelId, rawMultiplier);
-  const estimatedInputTokens = approxTokens('x'.repeat(inputCharCount));
-  const reservation = reserveUsage({
-    userId,
-    chatId: String(req.body?.chatId || 'chat'),
-    chatTitle: String(req.body?.chatTitle || 'گفت‌وگوی مقاله'),
-    modelId: displayModelId,
-    estimatedInputTokens,
-    quotaMultiplier,
+  const guard = await reserveModelCall(req, res, {
+    displayModelId, model, systemInstruction, inputSteps,
+    chatId: String(req.body?.chatId || 'chat'), chatTitle: String(req.body?.chatTitle || 'گفت‌وگوی مقاله'),
   });
-  if (!reservation.ok) {
-    res.status(429).json({ error: reservation.error });
-    return;
-  }
+  if (!guard) return;
 
   // Set up SSE headers
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -1359,50 +1285,29 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
     res.write(`data: ${JSON.stringify(payload)}\n\n`);
   };
 
-  let outputText = '';
   let closed = false;
-  let finalized = false;
-  const finishUsage = (status: 'completed' | 'aborted' | 'error') => {
-    if (finalized) return;
-    finalized = true;
-    finalizeUsage(
-      reservation.recordId,
-      estimatedInputTokens,
-      outputText ? approxTokens(outputText) : 0,
-      quotaMultiplier,
-      status,
-    );
-  };
-
+  let providerUsage: ProviderUsage | undefined;
   const upstreamAbort = new AbortController();
+  const timer = setTimeout(() => upstreamAbort.abort(), 120_000);
   res.on('close', () => {
     if (res.writableEnded) return;
     closed = true;
     upstreamAbort.abort();
-    finishUsage('aborted');
   });
 
   const emitDelta = (delta: string) => {
-    outputText += delta;
     sendEvent({ type: 'delta', text: delta });
   };
 
   try {
-    for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, inputSteps, upstreamAbort.signal)) {
+    for await (const delta of streamGapGptChat(gapGptApiKey, model, systemInstruction, inputSteps, guard.outputLimit, usage => { providerUsage = usage; }, upstreamAbort.signal)) {
       if (closed) break;
       emitDelta(delta);
     }
 
+    const usage = guard.settle(closed ? 'aborted' : 'completed', providerUsage);
     if (!closed) {
-      const outputTokens = approxTokens(outputText);
-      finishUsage('completed');
-      sendEvent({
-        type: 'done',
-        usage: {
-          inputTokens: estimatedInputTokens,
-          outputTokens,
-        },
-      });
+      sendEvent({ type: 'done', usage });
       res.end();
     }
   } catch (err) {
@@ -1415,11 +1320,13 @@ app.post('/api/article/chat', requireAuth, async (req: AuthenticatedRequest, res
     } else if (/404|NOT_FOUND/i.test(rawMsg)) {
       userMsg = `مدل انتخاب‌شده (${model}) در دسترس نیست. لطفاً مدل دیگری را انتخاب کنید.`;
     }
-    finishUsage('error');
+    try { guard.settle(upstreamAbort.signal.aborted ? 'aborted' : 'error', providerUsage); } catch (settlementError) { console.error('AI cost settlement failed', settlementError); }
     if (!closed) {
       sendEvent({ type: 'error', error: userMsg });
       res.end();
     }
+  } finally {
+    clearTimeout(timer);
   }
 });
 
@@ -1445,7 +1352,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
     console.log(`DANORA Research Studio server running on http://localhost:${PORT}`);
   });
 }
